@@ -6,10 +6,10 @@ import app.bawk.voice.core.Category
 import app.bawk.voice.core.ChatHabits
 import app.bawk.voice.core.Cleanup
 import app.bawk.voice.core.Snippet
-import app.bawk.voice.core.Spelling
 import app.bawk.voice.core.Style
 import app.bawk.voice.core.Term
 import app.bawk.voice.core.Tone
+import app.bawk.voice.core.style.Spelling
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals

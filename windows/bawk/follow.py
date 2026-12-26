@@ -23,7 +23,7 @@ _LEAST = RATE // 5  # the model can do nothing with less
 _AFTER = 1.5  # seconds of speech after a sentence that show that it was over
 _GAP = 0.24  # seconds between the end of a sentence and the next word, or it was "3.5"
 _LONG, _TOO_LONG = 12.0, 20.0  # seconds; then any pause will do, and then any word
-_EARLY = 0.32  # seconds that a word may have begun before the model reports it
+_EARLY = 0.24  # seconds that a word may have begun before the model reports it
 
 Read = Callable[[Samples, Stop], Heard]
 

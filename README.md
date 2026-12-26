@@ -23,7 +23,7 @@ downloads the speech model once (501 MB, about 650 MB on disk). After that it wo
   Bawk keeps it: on Windows it types it the next time you start it, on Android it copies it.
 - **Keeps up with you.** On Windows Bawk reads along while you talk. The words appear in a small
   see-through bar as you say them, and the text is typed right after you stop. On a 4-core PC with
-  a computer voice, a 10-second dictation was typed within half a second of the last tap.
+  a computer voice, a 14-second dictation was typed 0.3 to 0.6 seconds after the last tap.
 - **Cleans up what you say.** It drops "um" and repeated words, understands "at two, no, three"
   and "it's not, it doesn't work",
   and writes numbers, times, prices and spoken lists the usual way.
