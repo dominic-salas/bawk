@@ -1,5 +1,5 @@
 # Installs the Store's package that build.ps1 made, signed for this machine alone, and starts it.
-# For a test machine only, as an administrator: it trusts a certificate made here, and removes Bawk.
+# For a test machine only, as an administrator: it trusts a certificate made here, and removes Bawk and its settings.
 $ErrorActionPreference = "Stop"
 Set-Location (Join-Path $PSScriptRoot "..")
 $out = (New-Item dist\try -ItemType Directory -Force).FullName
@@ -19,11 +19,12 @@ Copy-Item dist\Bawk-*-store.msix $package -Force
 $certificate = New-SelfSignedCertificate -Type Custom -Subject $identity.Publisher -KeyUsage DigitalSignature `
     -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddDays(1) `
     -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
-Export-Certificate $certificate -FilePath "$env:TEMP\bawk-try.cer" | Out-Null
+Export-Certificate -Cert $certificate -FilePath "$env:TEMP\bawk-try.cer" | Out-Null
 Import-Certificate "$env:TEMP\bawk-try.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
 & $signtool.FullName sign /q /fd SHA256 /sha1 $certificate.Thumbprint $package
 Check "the package can be signed" ($LASTEXITCODE -eq 0)
 
+Remove-Item $env:LOCALAPPDATA\Bawk -Recurse -Force -ErrorAction SilentlyContinue
 Add-AppxPackage $package
 $app = Get-AppxPackage $identity.Name
 Check "the package installs" $app
