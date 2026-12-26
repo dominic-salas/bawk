@@ -21,7 +21,7 @@ from bawk.settings import STYLES, Settings, Store, read_json
 from bawk.sound import Meter, Microphone, microphones
 from bawk.style.shorts import BUILT_IN
 from bawk.text import Place, write
-from bawk.window import own_window, paint_title_bar
+from bawk.window import follow_scale, own_window, paint_title_bar
 
 log = logging.getLogger("bawk")
 
@@ -272,6 +272,26 @@ def _first(patience: float = 10) -> bool:
     return True
 
 
+_SIZE, _SMALLEST = (1040, 740), (720, 520)
+
+
+def _prepare(form: Any, api: Api) -> None:
+    """Called by the window when it is made, and again when Windows' colours change."""
+    from System.Drawing import Size
+    from System.Windows.Forms import Screen
+
+    api._paint(form.Handle.ToInt32())
+    if hasattr(form, "following"):
+        return
+
+    def scaled(scale: float) -> None:
+        form.MinimumSize = Size(*(round(side * scale) for side in _SMALLEST))
+
+    form.following = follow_scale(form.Handle.ToInt32(), scaled)
+    room = Screen.FromHandle(form.Handle).WorkingArea
+    form.Size = Size(min(form.Width, room.Width), min(form.Height, room.Height))
+
+
 def main(folder: Path) -> int:
     import webview
     from webview.platforms.winforms import BrowserView
@@ -284,16 +304,16 @@ def main(folder: Path) -> int:
     setattr(  # noqa: B010
         BrowserView.BrowserForm,
         "update_title_bar_theme",
-        lambda form: api._paint(form.Handle.ToInt32()),
+        lambda form: _prepare(form, api),
     )
     page = Path(__file__).with_name("ui") / "index.html"
     webview.create_window(
         NAME,
         str(page),
         js_api=api,
-        width=1040,
-        height=740,
-        min_size=(720, 520),
+        width=_SIZE[0],
+        height=_SIZE[1],
+        min_size=_SMALLEST,
         background_color="#121212",
         text_select=True,
     )

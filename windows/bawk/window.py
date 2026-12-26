@@ -5,7 +5,7 @@ anti-cheat has nothing to object to."""
 
 import ctypes
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from ctypes import wintypes
 from dataclasses import dataclass
 
@@ -16,6 +16,7 @@ _user32 = ctypes.WinDLL("user32", use_last_error=True)
 _kernel32 = ctypes.WinDLL("kernel32")
 _advapi32 = ctypes.WinDLL("advapi32")
 _ntdll = ctypes.WinDLL("ntdll")
+_comctl32 = ctypes.WinDLL("comctl32")
 _dwmapi = ctypes.WinDLL("dwmapi")
 _user32.GetForegroundWindow.restype = wintypes.HWND
 _user32.GetWindowThreadProcessId.argtypes = (wintypes.HWND, ctypes.POINTER(wintypes.DWORD))
@@ -36,6 +37,30 @@ _advapi32.OpenProcessToken.argtypes = (
     wintypes.DWORD,
     ctypes.POINTER(wintypes.HANDLE),
 )
+_FOLLOW = ctypes.WINFUNCTYPE(
+    ctypes.c_ssize_t,
+    wintypes.HWND,
+    wintypes.UINT,
+    wintypes.WPARAM,
+    wintypes.LPARAM,
+    ctypes.c_size_t,
+    ctypes.c_size_t,
+)
+_comctl32.SetWindowSubclass.argtypes = (
+    wintypes.HWND,
+    _FOLLOW,
+    ctypes.c_size_t,
+    ctypes.c_size_t,
+)
+_comctl32.RemoveWindowSubclass.argtypes = (wintypes.HWND, _FOLLOW, ctypes.c_size_t)
+_comctl32.DefSubclassProc.restype = ctypes.c_ssize_t
+_comctl32.DefSubclassProc.argtypes = (
+    wintypes.HWND,
+    wintypes.UINT,
+    wintypes.WPARAM,
+    wintypes.LPARAM,
+)
+_user32.SetWindowPos.argtypes = (wintypes.HWND, wintypes.HWND, *(ctypes.c_int,) * 4, wintypes.UINT)
 
 OFF_HERE = "off"
 _PROGRAMS = {
@@ -149,6 +174,28 @@ def paint_title_bar(handle: int, light: bool) -> None:
     dark, ground = ctypes.c_int(not light), ctypes.c_uint(0xF2F4F4 if light else 0x121212)
     for what, value in ((20, dark), (35, ground)):
         _dwmapi.DwmSetWindowAttribute(handle, what, ctypes.byref(value), 4)
+
+
+def follow_scale(handle: int, scaled: Callable[[float], None]) -> object:
+    """Keeps a window the same size to the eye when it moves to a screen with another scale, or
+    when the scale is changed. To be called by the window's own thread. The answer has to be
+    kept for as long as the window is there."""
+
+    def follow(window: int, message: int, w: int, l: int, *_: int) -> int:  # noqa: E741
+        if message == 0x02E0:  # another scale, and where Windows wants the window now
+            scaled((w & 0xFFFF) / 96)
+            to = wintypes.RECT.from_address(l)
+            _user32.SetWindowPos(
+                window, None, to.left, to.top, to.right - to.left, to.bottom - to.top, 0x14
+            )
+            return 0
+        if message == 0x82:  # the window is gone
+            _comctl32.RemoveWindowSubclass(window, kept, 1)
+        return int(_comctl32.DefSubclassProc(window, message, w, l))
+
+    kept = _FOLLOW(follow)
+    _comctl32.SetWindowSubclass(handle, kept, 1, 0)
+    return kept
 
 
 def takes_keys(handle: int) -> bool:

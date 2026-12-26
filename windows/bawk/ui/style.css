@@ -32,7 +32,7 @@ nav a { padding: 8px 12px; border-radius: 3px; color: var(--muted); text-decorat
 nav a:hover { color: var(--title); }
 nav a[aria-current] { background: var(--raised); color: var(--title); }
 .foot { margin: auto 12px 0; padding-top: 16px; color: var(--faint); font: 400 12px "Martian Mono", monospace; }
-main { overflow-y: auto; padding: 32px; outline: none; }
+main { overflow-y: auto; padding: 32px; }
 main > * { max-width: 720px; }
 h1 + section { margin-top: 24px; }
 h1, h2 { color: var(--title); font-family: "Sofia Sans Condensed", sans-serif; font-weight: 800; letter-spacing: -0.005em; text-wrap: balance; }
@@ -57,12 +57,13 @@ button.main:hover { opacity: 0.9; }
 button.small { min-height: 32px; padding: 0 12px; font-size: 15px; }
 button:disabled { opacity: 0.5; cursor: default; }
 :focus-visible { outline: 2px solid var(--title); outline-offset: 2px; }
+main:focus-visible { outline: none; }
 input[type="text"], textarea, select {
   width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--input); border-radius: 3px;
   background: var(--ground); color: var(--title); font: 400 16px/1.5 "Sofia Sans", sans-serif;
 }
 textarea { resize: vertical; min-height: 96px; }
-label.field { display: grid; gap: 4px; font-weight: 600; color: var(--title); }
+label.field { display: grid; align-content: start; gap: 4px; font-weight: 600; color: var(--title); }
 .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .row > .grow { flex: 1 1 200px; min-width: 0; }
 .ends { justify-content: space-between; }

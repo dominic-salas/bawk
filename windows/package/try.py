@@ -31,6 +31,7 @@ from bawk.speech import Speech
 from bawk.window import Front, in_front, last_input, own_window
 
 user32 = ctypes.WinDLL("user32")
+user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))  # to see real sizes on any scale
 program, out, cache = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 data = Path(os.environ["LOCALAPPDATA"]) / "Bawk"
 
@@ -281,7 +282,8 @@ def pages() -> None:
     time.sleep(5)
     window, frame = own_window(), wintypes.RECT()
     for size, (width, height) in {"window": (1040, 740), "store": (1440, 900)}.items():
-        user32.SetWindowPos(window, -1, 40, 40, width, height, 0)
+        user32.SetWindowPos(window, wintypes.HWND(-1), 40, 40, width, height, 0)
+        check(f"the window takes the size {width} x {height}", size_of(window) == (width, height))
         for page, says in PAGES.items():
             wait_for(f"the page {page} opens", lambda page=page: press(page), 20)
             wait_for(f"it says: {says}", lambda says=says: says in shown(), 20)
@@ -291,6 +293,113 @@ def pages() -> None:
             ImageGrab.grab(edges).save(out / f"{size}-{page.lower()}.png")
     print(f"     the screen is {ImageGrab.grab().size}, the last picture {edges}")
     subprocess.run([str(program), "--quit"])
+
+
+def size_of(window: int) -> tuple[int, int]:
+    place = wintypes.RECT()
+    user32.GetWindowRect(window, ctypes.byref(place))
+    return place.right - place.left, place.bottom - place.top
+
+
+class Scale:
+    """The scale of the screen, as set in Windows' display settings, in steps from the one that
+    Windows recommends."""
+
+    class _Request(ctypes.Structure):
+        _fields_ = [
+            ("type", ctypes.c_int),
+            ("size", wintypes.UINT),
+            ("adapter", wintypes.DWORD * 2),
+            ("screen", wintypes.UINT),
+            ("steps", ctypes.c_int * 3),
+        ]
+
+    def __init__(self) -> None:
+        paths, modes = wintypes.UINT(), wintypes.UINT()
+        user32.GetDisplayConfigBufferSizes(2, ctypes.byref(paths), ctypes.byref(modes))
+        path, mode = (
+            (ctypes.c_uint32 * (18 * paths.value))(),
+            (ctypes.c_uint64 * (8 * modes.value))(),
+        )
+        user32.QueryDisplayConfig(2, ctypes.byref(paths), path, ctypes.byref(modes), mode, None)
+        self._screen = path[0:3]
+        asked = self._ask(-3, 32)
+        self.lowest, self.now, self.highest = asked.steps
+
+    def _ask(self, what: int, size: int, step: int = 0) -> _Request:
+        one, two, screen = self._screen
+        request = self._Request(what, size, (one, two), screen, (step, 0, 0))
+        call = (
+            user32.DisplayConfigGetDeviceInfo if what == -3 else user32.DisplayConfigSetDeviceInfo
+        )
+        problem = call(ctypes.byref(request))
+        check(f"Windows answers about the scale ({problem})", not problem)
+        return request
+
+    def set(self, step: int) -> None:
+        self._ask(-4, 24, step)
+
+
+def scales() -> None:
+    """The same as moving the window to a screen with another scale: Windows sends the same
+    message for both."""
+    scale = Scale()
+    print(f"     steps of the scale: {scale.lowest} to {scale.highest}, now {scale.now}")
+    subprocess.Popen([str(program)])
+    wait_for("the window opens", own_window, 40)
+    wait_for("the page is there", lambda: "Talk instead of typing" in shown(), 60)
+    window = own_window()
+    user32.SetForegroundWindow(window)
+    before = size_of(window)
+
+    def right_size() -> bool:
+        ratio = user32.GetDpiForWindow(window) / 96
+        return all(
+            abs(is_ - was * ratio) < 4 for is_, was in zip(size_of(window), before, strict=True)
+        )
+
+    def tell(name: str) -> None:
+        time.sleep(1)
+        picture(name)
+        print(f"     {name}: {user32.GetDpiForWindow(window)} dpi, {size_of(window)}")
+
+    tell("scale at first")
+    try:
+        scale.set(scale.now + 1)
+        wait_for("the window has the new scale", lambda: user32.GetDpiForWindow(window) == 120, 20)
+        tell("scale 125")
+        wait_for("it grows with the scale", right_size, 5)
+        subprocess.run([str(program), "--quit"])
+        subprocess.Popen([str(program)])
+        wait_for("the window opens on a scaled screen", own_window, 40)
+        window = own_window()
+        wait_for("its page is there", lambda: "Talk instead of typing" in shown(), 60)
+        user32.SetForegroundWindow(window)
+        tell("scale 125 opened")
+        wait_for("it opens in the right size", right_size, 5)
+        scale.set(scale.now)
+        wait_for("the window has the old scale", lambda: user32.GetDpiForWindow(window) == 96, 20)
+        tell("scale 100 again")
+        wait_for("it shrinks with the scale", right_size, 5)
+        user32.SetWindowPos(window, None, 0, 0, 100, 100, 2)
+        check("its smallest size shrank too", size_of(window) == (720, 520))
+        subprocess.run([str(program), "--quit"])
+        if scale.now + 2 <= scale.highest:
+            scale.set(scale.now + 2)
+            subprocess.Popen([str(program)])
+            wait_for("the window opens at 150 percent", own_window, 40)
+            window = own_window()
+            wait_for("the page is there too", lambda: "Talk instead of typing" in shown(), 60)
+            tell("scale 150")
+            place, room = wintypes.RECT(), wintypes.RECT()
+            user32.GetWindowRect(window, ctypes.byref(place))
+            user32.SystemParametersInfoW(48, 0, ctypes.byref(room), 0)
+            check(
+                "all of it is on the screen", place.top >= room.top and place.bottom <= room.bottom
+            )
+    finally:
+        scale.set(scale.now)
+        subprocess.run([str(program), "--quit"])
 
 
 PAGES = {
@@ -312,7 +421,7 @@ fields_of_window = Fields()
 
 get_model()
 failed = False
-for part in (dictate, password_box, windows, pages):
+for part in (dictate, password_box, windows, pages, scales):
     try:
         part()
     except Exception:  # the other parts can still be looked at
