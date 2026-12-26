@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+.gradle/
+.kotlin/
+.idea/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+build/
+dist/
+local.properties
+android/app/libs/
+windows/bawk/data/notices.txt
+*.keystore
+*.jks

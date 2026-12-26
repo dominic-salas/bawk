@@ -1,0 +1,191 @@
+"""The window in front: which program it is, whether it is a game, and whether keys reach it.
+
+A game is only looked at from outside, through Windows' own lists. Nothing is opened, so an
+anti-cheat has nothing to object to."""
+
+import ctypes
+import re
+from collections.abc import Mapping
+from ctypes import wintypes
+from dataclasses import dataclass
+
+from bawk import NAME
+from bawk.rules.style import Category
+
+_user32 = ctypes.WinDLL("user32", use_last_error=True)
+_kernel32 = ctypes.WinDLL("kernel32")
+_advapi32 = ctypes.WinDLL("advapi32")
+_ntdll = ctypes.WinDLL("ntdll")
+_user32.GetForegroundWindow.restype = wintypes.HWND
+_user32.GetWindowThreadProcessId.argtypes = (wintypes.HWND, ctypes.POINTER(wintypes.DWORD))
+_user32.FindWindowExW.restype = wintypes.HWND
+_user32.FindWindowExW.argtypes = (wintypes.HWND, wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR)
+_user32.GetClassNameW.argtypes = (wintypes.HWND, wintypes.LPWSTR, ctypes.c_int)
+_user32.GetWindowTextW.argtypes = (wintypes.HWND, wintypes.LPWSTR, ctypes.c_int)
+_kernel32.OpenProcess.restype = wintypes.HANDLE
+_kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+_advapi32.OpenProcessToken.argtypes = (
+    wintypes.HANDLE,
+    wintypes.DWORD,
+    ctypes.POINTER(wintypes.HANDLE),
+)
+
+OFF_HERE = "off"
+_PROGRAMS = {
+    Category.EMAIL: "olk.exe outlook.exe hxoutlook.exe thunderbird.exe betterbird.exe"
+    " mailspring.exe",
+    Category.PERSONAL: "discord.exe discordptb.exe discordcanary.exe vesktop.exe whatsapp.exe"
+    " whatsapp.root.exe telegram.exe signal.exe messenger.exe phoneexperiencehost.exe",
+    Category.WORK: "slack.exe ms-teams.exe teams.exe zoom.exe webexmta.exe",
+}
+_KIND = {name: kind for kind, names in _PROGRAMS.items() for name in names.split()}
+_TERMINALS = set(
+    "windowsterminal.exe conhost.exe openconsole.exe cmd.exe powershell.exe pwsh.exe"
+    " wezterm-gui.exe alacritty.exe mintty.exe putty.exe".split()
+)
+_BROWSERS = {"chrome.exe", "msedge.exe", "firefox.exe", "brave.exe", "opera.exe", "vivaldi.exe"}
+_MAIL_SITES = {"Gmail", "Outlook", "Proton Mail", "Yahoo Mail", "iCloud Mail"}
+_CHAT_SITES = re.compile(
+    r"(?:\(\d+\) )?(?:Discord|WhatsApp(?: Web)?|Telegram(?: Web)?|Messenger|Google Messages.*"
+    r"|Messages for web|Chats|Instagram • (?:Messages|Chats|Direct))"
+)
+_WORK_SITES = re.compile(r"(?:\(\d+\) )?(?:Slack|Microsoft Teams|Google Chat)")
+_BETWEEN = re.compile(r"\s+[-\u2013\u2014|]\s+")  # the parts of a browser's title
+
+_GAME_FOLDERS = re.compile(
+    r"\\(?:steamapps\\common|riot games|xboxgames|epic games|ea games|roblox\\versions"
+    r"|gog galaxy\\games|gog games|ubisoft game launcher\\games)\\"
+)
+_NOT_THE_GAME = ("wallpaper_engine", "riot client", "launcher", "steamworks shared", "robloxstudio")
+_GAME_FILES = set(
+    "valorant-win64-shipping.exe fortniteclient-win64-shipping.exe minecraft.windows.exe"
+    " robloxplayerbeta.exe overwatch.exe r5apex.exe gta5.exe rocketleague.exe cs2.exe dota2.exe"
+    " genshinimpact.exe wow.exe".split()
+) | {"league of legends.exe"}
+_CALL_OF_DUTY = re.compile(r"cod([-\d][-\w]*)?\.exe")
+_MINECRAFT = ("minecraft", "microsoft.4297127d64ec6", "prismlauncher", "modrinth", "multimc")
+
+
+@dataclass(frozen=True)
+class Front:
+    """A window, by its handle, the file of its program in small letters, and its title."""
+
+    handle: int = 0
+    path: str = ""
+    title: str = ""
+    games_too: bool = False  # the person wants Bawk in games as well
+
+    @property
+    def program(self) -> str:
+        return self.path.rpartition("\\")[2]
+
+    @property
+    def game(self) -> bool:
+        # A program that Windows will not name is treated as one.
+        unknown = bool(self.handle and not self.path)
+        return not self.games_too and (unknown or _is_game(self.path))
+
+    def category(self, chosen: Mapping[str, str]) -> Category:
+        """What the person chose for this program, or else what it is known as."""
+        if (mine := chosen.get(self.program)) in list(Category):
+            return Category(mine)
+        if self.program in _BROWSERS:
+            parts = _BETWEEN.split(self.title)
+            if _MAIL_SITES.intersection(parts):
+                return Category.EMAIL
+            for kind, sites in ((Category.PERSONAL, _CHAT_SITES), (Category.WORK, _WORK_SITES)):
+                # Slack puts its name last, Discord first.
+                if any(sites.fullmatch(part.strip()) for part in [*parts[:2], *parts[-2:]]):
+                    return kind
+        return _KIND.get(self.program, Category.OTHER)
+
+    @property
+    def terminal(self) -> bool:
+        return self.program in _TERMINALS
+
+
+def _is_game(path: str) -> bool:
+    name = path.rpartition("\\")[2]
+    if name in _GAME_FILES or _CALL_OF_DUTY.fullmatch(name):
+        return True
+    if name.startswith("java") and any(part in path for part in _MINECRAFT):
+        return True
+    found = _GAME_FOLDERS.search(path)
+    return bool(found) and not any(part in path for part in _NOT_THE_GAME)
+
+
+def in_front(games_too: bool = False) -> Front:
+    handle = int(_user32.GetForegroundWindow() or 0)
+    if not handle:
+        return Front()
+    title = ctypes.create_unicode_buffer(512)
+    _user32.GetWindowTextW(handle, title, 512)
+    return Front(handle, _image_path(_process_of(handle)).lower(), title.value, games_too)
+
+
+def handle_in_front() -> int:
+    return int(_user32.GetForegroundWindow() or 0)
+
+
+def own_window() -> int:
+    """Bawk's settings window. A folder named Bawk can be open under the same title."""
+    found, kind = 0, ctypes.create_unicode_buffer(64)
+    while found := int(_user32.FindWindowExW(None, found or None, None, NAME) or 0):
+        _user32.GetClassNameW(found, kind, 64)
+        if kind.value.startswith("WindowsForms"):
+            return found
+    return 0
+
+
+def takes_keys(handle: int) -> bool:
+    """False for the window of a program run as administrator: Windows drops keys sent to it
+    by a normal program, and does not say so."""
+    process = _kernel32.OpenProcess(0x1000, False, _process_of(handle))  # to ask what it is
+    if not process:
+        return False
+    token = wintypes.HANDLE()
+    readable = bool(_advapi32.OpenProcessToken(process, 0x8, ctypes.byref(token)))
+    if readable:
+        _kernel32.CloseHandle(token)
+    _kernel32.CloseHandle(process)
+    return readable
+
+
+class _LastInput(ctypes.Structure):
+    _fields_ = [("size", wintypes.UINT), ("tick", wintypes.DWORD)]
+
+
+def last_input() -> int:
+    """When a key or the mouse was last used, in Windows' own milliseconds."""
+    info = _LastInput(ctypes.sizeof(_LastInput), 0)
+    _user32.GetLastInputInfo(ctypes.byref(info))
+    return int(info.tick)
+
+
+def _process_of(handle: int) -> int:
+    pid = wintypes.DWORD()
+    _user32.GetWindowThreadProcessId(handle, ctypes.byref(pid))
+    return int(pid.value)
+
+
+class _Name(ctypes.Structure):
+    _fields_ = [
+        ("length", wintypes.USHORT),
+        ("room", wintypes.USHORT),
+        ("text", ctypes.c_void_p),
+    ]
+
+
+class _ImageOf(ctypes.Structure):
+    _fields_ = [("pid", ctypes.c_void_p), ("name", _Name)]
+
+
+def _image_path(pid: int) -> str:
+    """A program's file, from Windows' own list: the program itself is not touched. It starts
+    with the disk's device name, which is enough here."""
+    text = ctypes.create_unicode_buffer(1024)
+    ask = _ImageOf(pid, _Name(0, ctypes.sizeof(text), ctypes.addressof(text)))
+    # 88: the image of a process id
+    if _ntdll.NtQuerySystemInformation(88, ctypes.byref(ask), ctypes.sizeof(ask), None):
+        return ""
+    return ctypes.wstring_at(text, ask.name.length // 2)

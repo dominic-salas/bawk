@@ -1,0 +1,10 @@
+<resources>
+    <color name="ground">#F4F4F2</color>
+    <color name="heading">#161616</color>
+    <style name="Theme.Bawk" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/ground</item>
+        <item name="android:colorBackground">@color/ground</item>
+        <item name="android:colorAccent">@color/heading</item>
+        <item name="android:colorControlActivated">@color/heading</item>
+    </style>
+</resources>

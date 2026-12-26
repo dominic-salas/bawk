@@ -1,0 +1,16 @@
+name: Ask for a feature
+description: Something Bawk should be able to do.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like to do?
+      description: What you want to get done helps more than how it should look.
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Where?
+      options: [Both, Windows, Android]

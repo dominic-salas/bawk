@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Bawk</string>
+    <string name="service_summary">Shows the dictation bubble in text fields</string>
+    <string name="service_description">Bawk shows a bubble when you are in a text field, and types what you say there. It sees which app or website is open to pick your tone, reads the field to undo and to learn from your fixes, can read nearby text to spell names, and presses Send when you say so. Sound and text stay on this phone. If you choose a talk key, it watches for that key only. It does not work in password fields.</string>
+    <string name="channel_recording">Recording</string>
+    <string name="recording">Listening</string>
+</resources>
