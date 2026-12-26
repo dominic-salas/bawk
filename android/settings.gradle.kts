@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Bawk"
-include(":core", ":app")
+include(":core", ":app", ":tryout")
