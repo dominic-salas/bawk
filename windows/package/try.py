@@ -3,10 +3,12 @@ recording instead of a microphone."""
 
 import ctypes
 import os
+import re
 import shutil
 import subprocess
 import sys
 import time
+import traceback
 import wave
 from collections.abc import Callable
 from dataclasses import replace
@@ -30,11 +32,15 @@ program, out, cache = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 data = Path(os.environ["LOCALAPPDATA"]) / "Bawk"
 
 
+class Failed(Exception):
+    pass
+
+
 def check(name: str, right: object) -> None:
     print("ok  " if right else "FAIL", name, flush=True)
     if not right:
-        picture("failed")
-        sys.exit(1)
+        picture(f"failed {name}")
+        raise Failed(name)
 
 
 def wait_for(name: str, true: Callable[[], object], seconds: float) -> None:
@@ -45,7 +51,7 @@ def wait_for(name: str, true: Callable[[], object], seconds: float) -> None:
 
 
 def picture(name: str) -> None:
-    ImageGrab.grab().save(out / f"{name}.png")
+    ImageGrab.grab().save(out / f"{re.sub(r"\W+", "-", name)}.png")
 
 
 class Recording:
@@ -222,6 +228,11 @@ def windows() -> None:
 
 
 get_model()
-dictate()
-password_box()
-windows()
+failed = False
+for part in (dictate, password_box, windows):
+    try:
+        part()
+    except Exception:  # the other parts can still be looked at
+        traceback.print_exc()
+        failed = True
+sys.exit(failed)

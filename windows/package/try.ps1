@@ -25,6 +25,7 @@ foreach ($said in @{ first = "I need to order three lamps on Friday."; second = 
 }
 $voice.SetOutputToNull()
 
+$env:PYTHONPATH = "."
 uv run --no-sync python package\try.py "$app\Bawk.exe" $out ..\model
 Check "using it" ($LASTEXITCODE -eq 0)
 

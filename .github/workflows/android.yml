@@ -6,6 +6,8 @@ on:
   pull_request:
     paths: [android/**, .github/workflows/android.yml]
   workflow_dispatch:
+    inputs:
+      trial: { type: boolean, description: Only look what happens. Problems do not fail the run. }
 permissions:
   contents: read
 concurrency:
@@ -14,6 +16,7 @@ concurrency:
 jobs:
   build:
     if: ${{ !github.event.repository.private }}
+    continue-on-error: ${{ inputs.trial == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults: { run: { working-directory: android } }
