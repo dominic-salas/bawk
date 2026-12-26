@@ -1,63 +1,64 @@
 """The speech model in a program of its own, started by speech.py.
 
-Reads recordings from standard input, each a length in bytes and then that many bytes of
-32-bit samples, and answers each with one line of JSON. Ends when its input does."""
+Takes from standard input a number and then, if it is above 0, that many bytes of 32-bit samples.
+Below 0 it is an order: begin, finish or drop. Answers with lines of JSON that say which dictation
+they are about, counted from 1. Ends when its input does."""
 
+import ctypes
 import json
 import os
-import tempfile
+import threading
 from pathlib import Path
-from typing import Any
 
 import numpy as np
 
-RATE = 16_000
-THREADS = min(6, max(2, (os.cpu_count() or 4) // 2))  # more is no faster
-NAME_BOOST = 2.0
+from bawk.follow import Follower
+from bawk.parakeet import RATE, Parakeet
+from bawk.speech import BEGIN, FINISH
 
-
-def load(folder: Path, names: Path) -> Any:
-    import sherpa_onnx
-
-    options: dict[str, Any] = {}
-    if names.is_file() and names.stat().st_size:
-        # The model's pieces with a score each, which it needs to split the names.
-        pieces = Path(tempfile.gettempdir()) / f"bawk-{os.getpid()}.vocab"
-        lines = (folder / "tokens.txt").read_text(encoding="utf-8").splitlines()
-        rows = (line.rsplit(" ", 1) for line in lines if " " in line)
-        pieces.write_text("".join(f"{p}\t{-int(n)}\n" for p, n in rows), encoding="utf-8")
-        options = {
-            "decoding_method": "modified_beam_search",
-            "hotwords_file": str(names),
-            "hotwords_score": NAME_BOOST,
-            "modeling_unit": "bpe",
-            "bpe_vocab": str(pieces),
-        }
-    try:
-        # On the processor: the graphics card may be busy with a game or a render.
-        return sherpa_onnx.OfflineRecognizer.from_transducer(
-            encoder=str(folder / "encoder.int8.onnx"),
-            decoder=str(folder / "decoder.int8.onnx"),
-            joiner=str(folder / "joiner.int8.onnx"),
-            tokens=str(folder / "tokens.txt"),
-            num_threads=THREADS,
-            model_type="nemo_transducer",
-            **options,
-        )
-    finally:
-        if options:
-            Path(options["bpe_vocab"]).unlink(missing_ok=True)
+_ABOVE_NORMAL = 0x8000
 
 
 def main(folder: Path, names: Path) -> None:
     answers = os.fdopen(os.dup(1), "w", encoding="ascii")
-    os.dup2(2, 1)  # whatever the library prints stays out of the answers
-    model = load(folder, names)
+    os.dup2(2, 1)  # whatever a library prints stays out of the answers
+    # Someone waits for every read, and there is none while nobody talks.
+    kernel32 = ctypes.WinDLL("kernel32")
+    kernel32.SetPriorityClass(ctypes.c_void_p(kernel32.GetCurrentProcess()), _ABOVE_NORMAL)
+    listed = names.read_text(encoding="utf-8").splitlines() if names.is_file() else []
+    model = Parakeet(folder, filter(None, listed))
+    lock, number = threading.Lock(), 0
+
+    def answer(what: str, text: str, about: int) -> None:
+        with lock:
+            answers.write(json.dumps({"about": about, what: text}) + "\n")
+            answers.flush()
+
+    def begin(about: int) -> Follower:
+        return Follower(model.read, lambda text: answer("so far", text, about))
+
+    def wake() -> None:
+        """The first read is slow, also when Windows has moved an idle model out of memory."""
+        model.read(np.zeros(RATE, np.float32))
+
+    wake()
     source = os.fdopen(0, "rb")  # sys.stdin is missing in a program without a console
-    while size := int.from_bytes(source.read(4), "little"):
-        samples = np.frombuffer(source.read(size), np.float32)
-        stream = model.create_stream()
-        stream.accept_waveform(RATE, samples)
-        model.decode_stream(stream)
-        answers.write(json.dumps(str(stream.result.text).strip()) + "\n")
-        answers.flush()
+    follower: Follower | None = None
+    while head := source.read(4):
+        order = int.from_bytes(head, "little", signed=True)
+        if order > 0:
+            sound = np.frombuffer(source.read(order), np.float32)
+            if follower:
+                follower.add(sound)
+        elif order == BEGIN:
+            if follower:
+                follower.drop()
+            number += 1
+            wake()
+            follower = begin(number)
+        elif follower:
+            if order == FINISH:
+                answer("all", follower.finish(), number)
+            else:
+                follower.drop()
+            follower = None

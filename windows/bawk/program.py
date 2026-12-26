@@ -19,6 +19,7 @@ from bawk.hotkey import Hotkey
 from bawk.keyboard import Keyboard, escape_pressed
 from bawk.panel import Panel
 from bawk.record import Record
+from bawk.room import Room
 from bawk.rules.style import Category
 from bawk.session import LISTENING, Session
 from bawk.settings import NAMES, Settings, Store, write_json
@@ -30,6 +31,7 @@ from bawk.window import Front, in_front, last_input
 log = logging.getLogger("bawk")
 _ALREADY_RUNNING = 183
 _LOOK_EVERY = 0.7  # seconds between looks at the settings
+_REST_EVERY = 30.0  # seconds between looks for a game or too little memory
 _LABELS = {Category.PERSONAL: "chat", Category.WORK: "work", Category.EMAIL: "email"}
 
 
@@ -75,11 +77,19 @@ class _Watcher:
     def front(self) -> Front:
         return in_front(games_too=not self.settings.off_in_games)
 
+    def look(self) -> None:
+        """A game can come in front while the bar is there."""
+        if self._before != "off" and in_front().game:
+            self._panel.hide()
+
     def state(self, state: str, level: int) -> None:
         # The microphone takes half a second to wake. The bar appears when it hears.
         waking = state == LISTENING and self._before != state
         self._before = state
         if waking or not self.settings.bar and state != "off":
+            return
+        if in_front().game:  # nothing may be in its way
+            self._panel.hide()
             return
         label = ""
         if state == LISTENING:
@@ -87,7 +97,8 @@ class _Watcher:
         self._panel.state(state, level, label)
 
     def words(self, text: str) -> None:
-        self._panel.words(text)
+        if self.settings.preview and not in_front().game:
+            self._panel.words(text)
 
     def typed(self, text: str, front: Front) -> None:
         if self.settings.keep_history and text.strip():
@@ -167,12 +178,21 @@ def main(folder: Path, opens_window: bool) -> int:
             session.stop()
 
     keys = Hotkey(session.toggle, released)
-    ending = threading.Event()
+    ending, room = threading.Event(), Room()
+
+    def rest() -> None:
+        while not ending.is_set():
+            try:
+                session.rest(room.enough() and watcher.settings.stay_ready)
+            except Exception as error:  # such as no memory left: the next look may go well
+                log.warning("not made ready: %s", type(error).__name__)
+            ending.wait(_REST_EVERY)
 
     def follow_settings() -> None:
         """The window changes them in the file."""
         used, there = "", None
         while not ending.is_set():
+            watcher.look()
             try:
                 now = (folder / "settings.json").stat().st_mtime_ns
             except OSError:
@@ -203,6 +223,7 @@ def main(folder: Path, opens_window: bool) -> int:
     )
     following = threading.Thread(target=follow_settings, name="settings", daemon=True)
     following.start()
+    threading.Thread(target=rest, name="rest", daemon=True).start()
     if opens_window:
         start(window)
     log.info("ready")

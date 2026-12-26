@@ -5,7 +5,7 @@ The full texts are in [licenses](licenses) and in the app under Help, Licences.
 | Part | Used on | Licence |
 | --- | --- | --- |
 | Parakeet Unified EN 0.6B by NVIDIA (downloaded, not included) | both | NVIDIA Open Model License |
-| sherpa-onnx | both | Apache 2.0 |
+| sherpa-onnx | Android | Apache 2.0 |
 | ONNX Runtime | both | MIT |
 | Doto, Martian Mono, Sofia Sans, Sofia Sans Condensed | both | SIL Open Font License 1.1 |
 | AndroidX, Jetpack Compose, Kotlin, kotlinx.coroutines | Android | Apache 2.0 |
@@ -16,6 +16,8 @@ The full texts are in [licenses](licenses) and in the app under Help, Licences.
 | comtypes, pycaw, sounddevice, bottle, proxy_tools, Python.NET, clr-loader | Windows | MIT |
 | cffi | Windows | MIT-0 |
 | Pillow | Windows | MIT-CMU |
+| FlatBuffers | Windows | Apache 2.0 |
+| Protocol Buffers | Windows | BSD |
 | regex | Windows | Apache 2.0 and CNRI-Python |
 | PortAudio | Windows | MIT |
 | SCOWL word lists | Windows | [their own, free](licenses/scowl.txt) |

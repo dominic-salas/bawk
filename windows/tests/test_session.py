@@ -1,6 +1,7 @@
 import threading
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import replace
 from pathlib import Path
 
@@ -42,6 +43,8 @@ class World:
         self.record: list[tuple[str, str]] = []
         self.muted = self.escape = False
         self.stuck = False
+        self.shows = ""  # the words so far, with each piece of sound
+        self.unloaded = 0
         self.on_letters: Callable[[], None] | None = None  # before each few that are typed
         self.looks: list[str] = []  # what the field holds each time it is read
         self.store = Store(folder)
@@ -70,8 +73,13 @@ class World:
 
     def know(self, names: set[str]) -> None: ...
     def load(self) -> None: ...
-    def unload(self) -> None: ...
+    def unload(self) -> None:
+        self.unloaded += 1
+
     def close(self) -> None: ...
+
+    def listen(self, show: Callable[[str], None]) -> "Hearing":
+        return Hearing(self, show)
 
     def read(self, samples: Samples) -> str:
         if self.stuck:
@@ -150,11 +158,34 @@ class Typing:
         return self.world.erased
 
 
+class Hearing:
+    def __init__(self, world: World, show: Callable[[str], None]) -> None:
+        self.world, self.show = world, show
+        self.sound: list[Samples] = []
+
+    def add(self, samples: Samples) -> None:
+        self.sound.append(samples)
+        if self.world.shows and samples.size:
+            self.show(self.world.shows)
+
+    def words(self, over: Callable[[], bool]) -> str:
+        reading = ThreadPoolExecutor(1)
+        words = reading.submit(self.world.read, np.concatenate(self.sound))
+        reading.shutdown(wait=False)
+        while not wait([words], 0.01).done:
+            if over():
+                return ""
+        return words.result()
+
+    def drop(self) -> None: ...
+
+
 class Mic:
     def __init__(self, world: World) -> None:
         self.world = world
 
     def start(self) -> None: ...
+    def wake(self) -> None: ...
     def stop(self) -> None: ...
 
     def read(self, wait: float) -> Samples:
@@ -181,26 +212,41 @@ def test_types_what_was_said_in_the_window_in_front_at_the_second_tap(world: Wor
     assert world.told[-2:] == [("done", ""), ("off",)]
 
 
-def test_words_are_read_at_a_pause_and_not_again(world: World) -> None:
-    world.say(*[LOUD] * 8, *[QUIET] * 8)
-    assert len(world.reads) == 1 and world.screen == ["Hello there."]
+def test_all_of_the_sound_is_given_to_the_model(world: World) -> None:
+    world.say(*[LOUD] * 8, *[QUIET] * 8, LOUD)
+    assert world.reads == [17 * LOUD.size]
 
 
-def test_words_after_the_pause_are_not_lost(world: World) -> None:
-    world.say(*[LOUD] * 8, *[QUIET] * 8, LOUD, LOUD)
-    assert len(world.reads) == 2 and world.reads[1] > world.reads[0]
+def test_the_words_so_far_are_shown_until_the_end(world: World) -> None:
+    world.shows = "Hello"
+    world.say(LOUD, LOUD, world.session.stop, LOUD)
+    assert world.screen and set(world.screen) == {"Hello"}
+    shown = len(world.screen)
+    world.session._show("Too late")
+    assert len(world.screen) == shown
 
 
-def test_a_long_piece_before_a_pause_is_read_only_once(world: World) -> None:
-    world.say(*[LOUD] * 130, *[QUIET] * 8, *[LOUD] * 10)
-    assert len(world.reads) == 2 and world.reads[1] < world.reads[0] / 5
-    assert world.wrote[0][0] == "hello there. hello there"
+def test_the_model_stays_while_there_is_room_and_goes_when_unused(world: World) -> None:
+    world.now = 1000
+    world.say(LOUD, LOUD)
+    world.session.rest(True)
+    world.session.rest(False)
+    assert not world.unloaded
+    world.now += 601
+    world.session.rest(True)
+    assert not world.unloaded
+    world.session.rest(False)
+    assert world.unloaded == 1
 
 
-def test_long_speech_is_read_along_the_way(world: World) -> None:
-    world.say(*[LOUD] * 300)
-    assert len(world.reads) == 2
-    assert world.wrote[0][0] == "hello there. hello there"
+def test_words_that_nobody_came_back_for_are_forgotten(world: World) -> None:
+    world.accepts = 0
+    world.say(LOUD, LOUD)
+    world.session.rest(True)
+    assert world.session._raw
+    world.now += 601
+    world.session.rest(True)
+    assert not world.session._raw
 
 
 @pytest.mark.parametrize(
@@ -731,7 +777,5 @@ def test_no_memory_for_a_thread_never_leaves_it_listening(
         patch.setattr(threading.Thread, "start", full)
         world.session.start()
         assert world.session.state == OFF and world.problems == ["Bawk failed"]
-    with monkeypatch.context() as patch:
-        patch.setattr(threading.Timer, "start", full)
-        world.say(LOUD, LOUD)
+    world.say(LOUD, LOUD)
     assert world.session.state == OFF and len(world.wrote) == 1

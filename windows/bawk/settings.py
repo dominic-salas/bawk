@@ -34,6 +34,8 @@ class Settings:
     hotkey: str = "ctrl+alt+b"
     microphone: str = ""  # a name; empty for the one Windows uses
     bar: bool = True
+    preview: bool = True  # the words in the bar while they are spoken
+    stay_ready: bool = False  # keeps the speech model in memory while there is room
     animations: bool = True
     learn: bool = True
     keep_history: bool = True

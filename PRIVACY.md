@@ -5,7 +5,10 @@ Bawk has no account, no server and no statistics. It collects nothing.
 **What you say.** The microphone is on only between the start and the end of a dictation, or while
 you test it in Bawk's window. The sound is turned into text on your device.
 
-- On Windows the sound is only ever in memory, and gone after the dictation.
+- On Windows the sound is only ever in memory, and gone after the dictation. Bawk turns it into text
+  while you are still talking, and shows the words so far in its bar. They are not saved or logged,
+  and Bawk asks Windows to leave the bar out of screenshots and shared screens. You can switch the
+  words off in Settings.
 - On Android it is also written to a private file of the app while you talk, so that a mistake in
   writing it out doesn't cost you your words. The file is deleted as soon as the text is there. If a
   dictation fails, its recording stays in the history so that you can try again, until you do or

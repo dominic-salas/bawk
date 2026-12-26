@@ -277,8 +277,8 @@ _SIZE, _SMALLEST = (1040, 740), (720, 520)
 
 def _prepare(form: Any, api: Api) -> None:
     """Called by the window when it is made, and again when Windows' colours change."""
-    from System.Drawing import Size
-    from System.Windows.Forms import Screen
+    from System.Drawing import Point, Size
+    from System.Windows.Forms import FormStartPosition, Screen
 
     api._paint(form.Handle.ToInt32())
     if hasattr(form, "following"):
@@ -289,7 +289,13 @@ def _prepare(form: Any, api: Api) -> None:
 
     form.following = follow_scale(form.Handle.ToInt32(), scaled)
     room = Screen.FromHandle(form.Handle).WorkingArea
-    form.Size = Size(min(form.Width, room.Width), min(form.Height, room.Height))
+    wide, high = min(form.Width, room.Width), min(form.Height, room.Height)
+    form.StartPosition = FormStartPosition.Manual
+    form.Size = Size(wide, high)
+    form.Location = Point(
+        room.X + (room.Width - wide) // 2,
+        room.Y + (room.Height - high) // 2,
+    )
 
 
 def main(folder: Path) -> int:

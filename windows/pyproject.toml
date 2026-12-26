@@ -6,11 +6,11 @@ requires-python = ">=3.13"
 dependencies = [
     "comtypes>=1.5.1",
     "numpy>=2.5.5",
+    "onnxruntime>=1.32.0",
     "pillow>=13.0.0",
     "pycaw>=20260927",
     "pywebview>=6.2.1",
     "regex>=2026.1.1",
-    "sherpa-onnx>=2.0.4",
     "sounddevice>=0.5.6",
 ]
 

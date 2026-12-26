@@ -11,14 +11,12 @@ from dataclasses import replace
 from itertools import islice
 from typing import Protocol
 
-import numpy as np
-
 from bawk import learn, sound
 from bawk.field import LONGEST_SELECTED, UNKNOWN, Field
 from bawk.history import History, Typed
 from bawk.rules.style import Category, Style
 from bawk.settings import Settings, Store
-from bawk.sound import CHUNK, RATE, Microphone, Samples
+from bawk.sound import Microphone, Samples
 from bawk.speech import SpeechStuck
 from bawk.style.shorts import requested, undone
 from bawk.text import Place, around, rewrite, write
@@ -32,9 +30,7 @@ _LONGEST = 300.0  # seconds of listening
 _NOTHING_SAID = 45.0  # seconds of quiet after which it stops by itself
 _DEAD_MIC = 20.0  # seconds of no sound at all; a good microphone is this quiet before a word
 _SPEAKING = 2  # level that counts as someone talking
-_PAUSE = 0.35  # seconds; the words so far are read here, so they are ready at the second tap
-_LONG_ENOUGH = 12 * RATE  # a piece this long ends at a pause and is not read again
-_UNLOAD_AFTER = 600.0  # seconds
+_UNUSED = 600.0  # seconds after which the speech model may go, when its memory is wanted
 _LOOKED_FOR, _SETTLES = 8, 0.05  # texts; seconds a program takes to show a selection
 _KEEP = 600.0  # seconds; later, a tap means new words and not these
 _LEVEL_EVERY = 0.1
@@ -53,7 +49,14 @@ _SEARCH = re.compile(r"search|find|address|url|filter|^to\b|recipient", re.IGNOR
 class Recorder(Protocol):
     def start(self) -> None: ...
     def read(self, wait: float) -> Samples: ...
+    def wake(self) -> None: ...
     def stop(self) -> None: ...
+
+
+class Hearing(Protocol):
+    def add(self, samples: Samples) -> None: ...
+    def words(self, over: Callable[[], bool]) -> str: ...
+    def drop(self) -> None: ...
 
 
 class Reader(Protocol):
@@ -63,7 +66,7 @@ class Reader(Protocol):
     def load(self) -> None: ...
     def unload(self) -> None: ...
     def close(self) -> None: ...
-    def read(self, samples: Samples) -> str: ...
+    def listen(self, show: Callable[[str], None]) -> Hearing: ...
 
 
 class Typist(Protocol):
@@ -124,7 +127,8 @@ class Session:
         self._finish = threading.Event()
         self._cancelled = self._closing = False
         self._thread: threading.Thread | None = None
-        self._unloading: threading.Timer | None = None
+        self._microphone: Recorder | None = None  # while it listens
+        self._used = -_UNUSED
 
     @property
     def state(self) -> str:
@@ -159,12 +163,13 @@ class Session:
         else:
             self._raw = self._rest = ""
             self._warned = 0
+            self._used = self._clock()
             self._begin(self._listen, LISTENING)
 
     def stop(self) -> None:
         """Enough was said: type it."""
         if self._state == LISTENING:
-            self._finish.set()
+            self._end_listening()
 
     def cancel(self) -> None:
         """Forgets what was said. Words already being typed stay."""
@@ -172,20 +177,36 @@ class Session:
             self._raw = self._rest = ""
             if self._state != OFF:
                 self._cancelled = True
-                self._finish.set()
+                self._end_listening()
+
+    def _end_listening(self) -> None:
+        self._finish.set()
+        if microphone := self._microphone:
+            microphone.wake()
+
+    def rest(self, stay_ready: bool) -> None:
+        """Called now and then. The model is kept ready while there is room for it."""
+        with self._changing:
+            if self._state != OFF or self._closing:
+                return
+            if self._clock() - self._kept_at > _KEEP:
+                self._raw = self._rest = ""  # nobody came back for them
+            if stay_ready:
+                if self._speech.installed:
+                    # New names here too: the model starts again for them, which takes seconds.
+                    self._speech.know(set(self._store.load().words))
+                    self._speech.load()
+            elif self._clock() - self._used > _UNUSED:
+                self._speech.unload()
 
     def close(self) -> None:
         self._closing = self._cancelled = True
-        self._finish.set()
+        self._end_listening()
         self._speech.close()
         if self._thread:
             self._thread.join(3)
-        if self._unloading:
-            self._unloading.cancel()
 
     def _begin(self, work: Callable[[], None], state: str) -> None:
-        if self._unloading:
-            self._unloading.cancel()
         self._finish.clear()
         self._cancelled = self._closing
         self._say(state)
@@ -201,15 +222,7 @@ class Session:
                 if not self._closing:
                     self._listener.failed("Bawk failed", "Start again")
             finally:
-                try:
-                    unloading = threading.Timer(_UNLOAD_AFTER, self._idle)
-                    unloading.daemon = True
-                    unloading.start()
-                    self._unloading = unloading
-                except (RuntimeError, MemoryError):
-                    log.warning("no timer: out of memory")
-                finally:
-                    self._say(OFF)  # last: from here on the next tap can begin
+                self._say(OFF)  # last: from here on the next tap can begin
 
         self._thread = threading.Thread(target=run, name="session", daemon=True)
         try:
@@ -219,12 +232,6 @@ class Session:
             self._say(OFF)
             self._listener.failed("Bawk failed", "The PC is out of memory")
 
-    def _idle(self) -> None:
-        with self._changing:
-            if self._state == OFF:
-                self._raw = self._rest = ""  # nobody came back for them
-                self._speech.unload()
-
     def _say(self, state: str, level: int = 0) -> None:
         with self._changing:
             self._state = state
@@ -233,16 +240,17 @@ class Session:
     # ---- listening ----
 
     def _listen(self) -> None:
-        reading, asking = ThreadPoolExecutor(1, "speech"), ThreadPoolExecutor(1, "ask")
+        aside = ThreadPoolExecutor(2, "aside")
         try:
-            self._hear(reading, asking.submit(self._fields.focused))
+            self._hear(aside, aside.submit(self._fields.focused))
         finally:  # without waiting for what nobody needs any more
-            reading.shutdown(wait=False, cancel_futures=True)
-            asking.shutdown(wait=False, cancel_futures=True)
+            aside.shutdown(wait=False, cancel_futures=True)
 
-    def _hear(self, reading: ThreadPoolExecutor, where: Future[Field]) -> None:
+    def _hear(self, aside: ThreadPoolExecutor, where: Future[Field]) -> None:
+        speech = aside.submit(self._prepare)  # while the microphone wakes
         if wait([where], _DESCRIBED).done and where.result().password:
             self._listener.failed("Not in a password box", "Nor in one for a PIN or a code")
+            speech.result().drop()
             return
         recorder = self._recorder(self._mine.microphone)
         try:
@@ -250,22 +258,27 @@ class Session:
         except Exception as error:
             log.warning("microphone not opened: %s", type(error).__name__)
             self._listener.failed("No microphone", "Plug one in, or pick another one")
+            speech.result().drop()
             return
-        reading.submit(self._prepare)  # while the first words are spoken
-        taken = _Taken(reading, self._speech, self._show)
+        self._microphone = recorder
         try:
-            self._record(recorder, taken, where)
+            heard = self._record(recorder, speech, where)
         finally:
+            self._microphone = None
             recorder.stop()
+        hearing = speech.result()
         if self._cancelled:
+            hearing.drop()
             return
         front = self._front()  # the words belong here, whatever comes up meanwhile
         self._say(WORKING)
-        taken.add(recorder.read(0.01))
-        if not taken.heard:
+        last = recorder.read(0)
+        if not heard and sound.peak(last) < sound.SILENT_PEAK:
+            hearing.drop()
             self._listener.failed("The mic is silent", "Check which one is used in Settings")
             return
-        words = taken.words(lambda: self._cancelled)
+        hearing.add(last)
+        words = hearing.words(lambda: self._cancelled)
         if self._cancelled:
             return
         if not words:
@@ -280,13 +293,14 @@ class Session:
         self._for_chat = front.category(self._mine.programs) in _CHATS
         self._type(front, field)
 
-    def _show(self, words: str) -> None:
-        if not self._cancelled:
-            self._listener.words(words)
-
-    def _prepare(self) -> None:
+    def _prepare(self) -> Hearing:
         self._speech.know(set(self._mine.words))
-        self._speech.load()
+        return self._speech.listen(self._show)
+
+    def _show(self, words: str) -> None:
+        with self._changing:  # or they could come up after the end
+            if self._state == LISTENING and not self._cancelled:
+                self._listener.words(words)
 
     def _field(self, front: Front) -> Field:
         if front.game:
@@ -310,11 +324,19 @@ class Session:
     def _back(self, count: int, front: Front) -> int:
         return self._keyboard.erase(count, front.handle, self._safe)
 
-    def _record(self, recorder: Recorder, taken: "_Taken", where: Future[Field]) -> None:
+    def _record(self, recorder: Recorder, speech: Future[Hearing], where: Future[Field]) -> bool:
+        """Until the second tap. Says whether the microphone gave any sound."""
+        meter, heard, early = sound.Meter(), False, []
         began = spoke = self._clock()
         while not self._finish.is_set():
             new = recorder.read(_LEVEL_EVERY)
-            level = taken.add(new)
+            level = meter.level(new)
+            early.append(new)
+            if speech.done():
+                for part in early:
+                    speech.result().add(part)
+                early.clear()
+            heard = heard or sound.peak(new) >= sound.SILENT_PEAK
             now = self._clock()
             if level >= _SPEAKING:
                 spoke = now
@@ -324,13 +346,14 @@ class Session:
                 self._cancelled = True
                 self._listener.failed("Not in a password box", "Nothing was kept")
             if self._cancelled or now - began > _LONGEST or now - spoke > _NOTHING_SAID:
-                return
-            if not taken.heard and now - began > _DEAD_MIC:
-                return
-            if now - spoke >= _PAUSE:
-                taken.read_ahead()
+                break
+            if not heard and now - began > _DEAD_MIC:
+                break
             if new.size and not self._finish.is_set():
                 self._say(LISTENING, level)
+        for part in early:
+            speech.result().add(part)
+        return heard
 
     # ---- typing ----
 
@@ -679,72 +702,3 @@ def _asked(said: str) -> Style | None:
 def _is_empty(text: str, field: Field) -> bool:
     """Some programs give the hint in an empty box, "Message #general", as its text."""
     return text.strip() in ("", field.name.strip())
-
-
-def _is_read(read: Future[str]) -> bool:
-    return read.done() and not read.cancelled() and not read.exception()
-
-
-class _Taken:
-    """The sound so far. Long speech is read along the way, and the rest at every pause."""
-
-    def __init__(
-        self, reading: ThreadPoolExecutor, speech: Reader, show: Callable[[str], None]
-    ) -> None:
-        self._reading, self._speech, self._show_words = reading, speech, show
-        self._meter = sound.Meter()
-        self._rest = np.zeros(0, np.float32)
-        self._parts: list[Future[str]] = []
-        self._ahead: Future[str] | None = None  # the rest as read at the last pause
-        self._ahead_size = 0
-        self._spoken = False  # something was, since then
-        self.heard = False
-
-    def add(self, new: Samples) -> int:
-        level = self._meter.level(new)
-        self._rest = np.concatenate([self._rest, new])
-        self.heard = self.heard or sound.peak(new) >= sound.SILENT_PEAK
-        if level:  # even a soft one: better to read again than to lose a quiet word
-            self._spoken = True
-            self._goes_on()
-        if self._rest.size >= CHUNK:
-            cut = sound.quietest_cut(self._rest)
-            self._parts.append(self._reading.submit(self._speech.read, self._rest[:cut]))
-            self._rest, self._spoken = self._rest[cut:], True
-            self._drop_ahead()
-        return level
-
-    def _goes_on(self) -> None:
-        """After a pause. What was read there is done with when it was long, so that the wait after
-        the last word never grows with the length of all that was said."""
-        if self._ahead and self._ahead_size >= _LONG_ENOUGH:
-            self._parts.append(self._ahead)
-            self._rest, self._ahead = self._rest[self._ahead_size :], None
-        else:
-            self._drop_ahead()
-
-    def _drop_ahead(self) -> None:
-        if self._ahead:
-            self._ahead.cancel()  # still waiting for its turn: nobody needs it any more
-        self._ahead = None
-
-    def read_ahead(self) -> None:
-        if not self._spoken or self._ahead or self._rest.size < RATE // 2:
-            return
-        self._spoken = False
-        self._ahead_size = self._rest.size
-        self._ahead = self._reading.submit(self._speech.read, self._rest)
-        self._ahead.add_done_callback(self._show)
-
-    def words(self, over: Callable[[], bool]) -> str:
-        """All of them, or none when it is over before they are read."""
-        last = self._ahead or self._reading.submit(self._speech.read, self._rest)
-        while wait([*self._parts, last], 0.05).not_done:
-            if over():
-                return ""
-        return " ".join(filter(None, [part.result() for part in [*self._parts, last]]))
-
-    def _show(self, read: Future[str]) -> None:
-        if _is_read(read) and read not in self._parts:
-            earlier = [p.result() for p in list(self._parts) if _is_read(p)]
-            self._show_words(" ".join(filter(None, [*earlier, read.result()])))

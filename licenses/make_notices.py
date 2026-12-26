@@ -14,7 +14,6 @@ from pathlib import Path
 HERE = Path(__file__).parent
 BOTH = [
     ("Parakeet Unified EN 0.6B, the speech model", "parakeet.txt"),
-    ("sherpa-onnx, kaldi-native-fbank, kaldi-decoder and OpenFst", "sherpa-onnx.txt"),
     ("ONNX Runtime", "onnxruntime.txt"),
     ("Eigen (https://gitlab.com/libeigen/eigen)", "mpl-2.0.txt"),
     ("Doto, a font", "doto-OFL.txt"),
@@ -24,6 +23,7 @@ BOTH = [
 ]
 ONLY = {
     "android": [
+        ("sherpa-onnx, kaldi-native-fbank, kaldi-decoder and OpenFst", "sherpa-onnx.txt"),
         (
             "AndroidX, Jetpack Compose, Kotlin, kotlinx.coroutines, OkHttp and Okio,"
             " under the Apache License 2.0",

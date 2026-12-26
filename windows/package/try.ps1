@@ -14,6 +14,10 @@ function Install {
 }
 Install
 Check "the program is there" (Test-Path $app\Bawk.exe)
+foreach ($needed in "vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll", "msvcp140_1.dll") {
+    # Without them the speech model starts only where another program has brought them.
+    Check "$needed is in it" (Get-ChildItem $app -Recurse -Filter $needed)
+}
 Check "it starts with Windows" ((Get-ItemProperty $run).Bawk -like "*--background")
 
 # Room for the pictures, where Windows lets it be set.
@@ -22,7 +26,10 @@ try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { "     the 
 Add-Type -AssemblyName System.Speech
 $voice = New-Object System.Speech.Synthesis.SpeechSynthesizer
 $kind = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo 16000, Sixteen, Mono
-foreach ($said in @{ first = "I need to order three lamps on Friday."; second = "Undo that." }.GetEnumerator()) {
+$long = "I looked at the numbers again. Sales went up in March, and they fell a little in April. " +
+    "I think we should wait for the May numbers before we decide. " +
+    "Otherwise we may order too much and pay for storage all summer."
+foreach ($said in @{ first = "I need to order three lamps on Friday."; second = "Undo that."; long = $long }.GetEnumerator()) {
     $voice.SetOutputToWaveFile("$out\$($said.Key).wav", $kind)
     $voice.Speak($said.Value)
 }

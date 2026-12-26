@@ -19,6 +19,8 @@ downloads the speech model once (501 MB, about 650 MB on disk). After that it wo
 
 - **Types anywhere.** Mail, chats, documents, browsers. If the text can't be typed,
   Bawk keeps it: on Windows it types it the next time you start it, on Android it copies it.
+- **Keeps up with you.** On Windows Bawk reads along while you talk. The words appear in a small
+  see-through bar as you say them, and the text is typed right after you stop.
 - **Cleans up what you say.** It drops "um" and repeated words, understands "at two, no, three",
   and writes numbers, times, prices and spoken lists the usual way.
 - **Writes for the place.** Full sentences in email, lighter ones in chats. You pick the style for
@@ -28,7 +30,7 @@ downloads the speech model once (501 MB, about 650 MB on disk). After that it wo
   it right by itself. You can see everything it learned, and erase it.
 - **Knows your names.** Add the names and terms you use, and Bawk writes them your way. On Windows it
   also listens for them: in a test with computer voices and 20
-  unusual names, names in the list came out right 56% of the time, against about 28% without it.
+  unusual names, names in the list came out right 53% of the time, against 33% without it.
 - **Takes it back.** Say "undo" to remove or restore what Bawk typed, and "make it formal" or
   "make it casual" to change it.
 - **Saves typing.** Say "my address" and it types a text you saved.
@@ -77,8 +79,9 @@ A small bubble shows when you are in a text box. Tap it, talk, tap again.
 - On Windows it does not type into programs that run as administrator, and stays off in games
   unless you allow it.
 - Undo can only help where the program shows its text to Windows or Android. Most do.
-- The speech model takes about 1 GB of memory while in use, and lets go of it after ten quiet
-  minutes.
+- The speech model takes up to 1 GB of memory while in use, and lets go of it after ten quiet
+  minutes. The first words after that take a few seconds more to appear, because it loads while you
+  talk. On a PC with 8 GB or more, "Stay ready" in Settings keeps it loaded.
 - The styles follow fixed rules, not an AI. They never make up words, and they don't rewrite your
   sentences either.
 
@@ -99,7 +102,8 @@ the sound, and how it stays out of password boxes is in [PRIVACY.md](PRIVACY.md)
 
 ## How it works
 
-NVIDIA's Parakeet Unified speech model (0.6B, English) runs on the processor through
+NVIDIA's Parakeet Unified speech model (0.6B, English) runs on the processor: on
+Windows through [ONNX Runtime](https://onnxruntime.ai), on Android through
 [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). Fixed rules then turn what was heard into what
 you would have typed: `windows/bawk/rules` and `windows/bawk/style` on Windows, `android/core` on
 Android. Both are checked with the same 2,000 examples. How to build it is in

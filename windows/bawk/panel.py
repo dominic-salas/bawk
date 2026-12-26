@@ -131,6 +131,13 @@ class Panel:
                 self._show(View(state, level, old.text, label or old.label))
         self._refresh()
 
+    def hide(self) -> None:
+        with self._lock:
+            self._stop_hiding()
+            if self._bar.view.state != "off":
+                self._show(View())
+        self._refresh()
+
     def words(self, text: str) -> None:
         with self._lock:
             if self._bar.view.state != "listening":

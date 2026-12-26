@@ -323,7 +323,9 @@ const PAGES = {
         now.store
           ? el("div", { class: "row ends" }, el("span", {}, "Start with Windows"), button("Open Windows' settings", () => ask("start_with_windows", true), "small"))
           : switchLine("Start with Windows", "", now.startup, async (on) => took(await ask("start_with_windows", on))),
-        setting("Show the bar", "The small bar at the bottom of the screen while Bawk listens. Shared screens don't show it.", "bar"),
+        setting("Show the bar", "The small bar at the bottom of the screen while Bawk listens. Shared screens don't show it, and it never covers a game.", "bar"),
+        setting("Show the words while I talk", "In the bar, as Bawk hears them. The text that is typed can still differ a little.", "preview"),
+        setting("Stay ready", "Keeps the speech model in memory (about 0.75 GB), so that your words come at once. Bawk lets go of it for a game or when memory runs short, and doesn't keep it on a PC with less than 8 GB.", "stay_ready"),
         setting("Animations", "", "animations"),
         setting("Stay off in games", "Bawk then never types or listens while a game is in front.", "off_in_games"),
         el("label", { class: "field" }, "Colours", pick("theme", { dark: "Dark", light: "Light", system: "Same as Windows" }))),

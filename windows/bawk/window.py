@@ -146,6 +146,15 @@ def _is_game(path: str) -> bool:
     return bool(found) and not any(part in path for part in _NOT_THE_GAME)
 
 
+def game_running() -> bool:
+    """Whether any program is a game, in front or not."""
+    running, size = (wintypes.DWORD * 4096)(), wintypes.DWORD()
+    if not _kernel32.K32EnumProcesses(running, ctypes.sizeof(running), ctypes.byref(size)):
+        return False
+    count = size.value // ctypes.sizeof(wintypes.DWORD)
+    return any(_is_game(_image_path(pid).lower()) for pid in running[:count] if pid)
+
+
 def in_front(games_too: bool = False) -> Front:
     handle = int(_user32.GetForegroundWindow() or 0)
     if not handle:

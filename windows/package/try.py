@@ -59,15 +59,19 @@ def picture(name: str) -> None:
 
 
 class Recording:
-    def __init__(self, name: str) -> None:
+    def __init__(self, name: str, quiet_after: float = 1.0) -> None:
         with wave.open(str(out / f"{name}.wav")) as file:
             sound = np.frombuffer(file.readframes(file.getnframes()), np.int16) / 32768
-        quiet = np.random.default_rng(1).normal(0, 0.0004, RATE // 2)
-        self._sound = np.concatenate([quiet, sound, quiet, quiet]).astype(np.float32)
+        spoken = np.flatnonzero(np.abs(sound) > 0.01)
+        sound = sound[: spoken[-1] + 1]
+        quiet = np.random.default_rng(1).normal(0, 0.0004, RATE)
+        after = quiet[: int(quiet_after * RATE)]
+        self._sound = np.concatenate([quiet[: RATE // 2], sound, after]).astype(np.float32)
         self._at = 0
         self.over = False
 
     def start(self) -> None: ...
+    def wake(self) -> None: ...
     def stop(self) -> None: ...
 
     def read(self, wait: float) -> Samples:
@@ -81,9 +85,12 @@ class Recording:
 class Told:
     def __init__(self) -> None:
         self.failures: list[str] = []
+        self.shown: list[str] = []
 
     def state(self, state: str, level: int) -> None: ...
-    def words(self, text: str) -> None: ...
+    def words(self, text: str) -> None:
+        self.shown.append(text)
+
     def typed(self, text: str, front: Front) -> None: ...
     def done(self, note: str) -> None: ...
     def failed(self, title: str, why: str) -> None:
@@ -122,16 +129,19 @@ def dictate() -> None:
     wait_for("Notepad is in front", lambda: in_front().program == "notepad.exe", 20)
     time.sleep(2)
 
-    def say(name: str) -> float:
+    def say(name: str, quiet_after: float = 1.0) -> float:
         nonlocal recording
-        recording = Recording(name)
+        recording = Recording(name, quiet_after)
         session.toggle()
         while not recording.over and session.state != OFF:
             time.sleep(0.05)
         began = time.monotonic()
         session.toggle()
-        wait_for(f"'{name}' is worked out", lambda: session.state == OFF, 60)
-        return time.monotonic() - began
+        while session.state != OFF and time.monotonic() - began < 60:
+            time.sleep(0.005)
+        took = time.monotonic() - began
+        check(f"'{name}' is worked out", session.state == OFF)
+        return took
 
     took = say("first")
     text = fields.text()
@@ -141,6 +151,18 @@ def dictate() -> None:
     say("second")
     print(f"     after undo {fields.text()!r}; problems: {told.failures}")
     check("undo takes them back", not (fields.text() or "").strip())
+    for quiet_after in (0.0, 0.3, 1.0):  # the last one is a slow hand
+        told.shown.clear()
+        took = say("long", quiet_after)
+        text = fields.text() or ""
+        shown = len(told.shown)
+        print(f"     {quiet_after} s of quiet, then the tap: {took:.2f} s; shown {shown} times")
+        whole = "looked at the numbers" in text and "summer" in text
+        check("all of a long text is there", whole)
+        check("its words were shown while they were spoken", len(told.shown) >= 5)
+        say("second")
+        check("undo takes it all back", not (fields.text() or "").strip())
+    print(f"     the last text was {text!r}")
     session.close()
     notepad.kill()
     subprocess.run(["taskkill", "/f", "/im", "notepad.exe"], capture_output=True)

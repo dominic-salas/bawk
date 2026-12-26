@@ -8,6 +8,7 @@ from bawk.bar import APPEAR, CLOSE, FAIL, HEIGHT, WIDTH, Bar, View
 from bawk.field import secret_label
 from bawk.keyboard import BACK, ENTER, NEW_LINE, Event, Keyboard, events_for, pieces
 from bawk.panel import Panel
+from bawk.room import Room
 from bawk.rules.style import Category
 from bawk.settings import Settings
 from bawk.style.shorts import undone
@@ -307,3 +308,23 @@ def test_only_new_words_are_scrambled() -> None:
     bar.show(View("listening", 0, "hello there"), 5)
     assert bar.text(5).startswith("hello ") and bar.text(5) != "hello there"
     assert bar.text(6) == "hello there"
+
+
+def test_the_model_makes_room_when_memory_is_nearly_gone_and_does_not_come_and_go() -> None:
+    gb, free, game, total = 1024**3, [0.0], [False], [16]
+    room = Room(lambda: game[0], lambda: (total[0] * gb, int(free[0] * gb)))
+
+    def looks(*amounts: float) -> list[bool]:
+        found = []
+        for free[0] in amounts:
+            found.append(room.enough())
+        return found
+
+    assert looks(8, 0.5, 2, 0.5, 2) == [True] * 5  # a short peak
+    assert looks(0.5, 0.4) == [True, False]
+    assert looks(1.3, 2.5, 4, 2, 4) == [False] * 5  # its own share is no reason to come back
+    assert looks(4) == [True]
+    game[0] = True
+    assert looks(8) == [False]
+    game[0], total[0] = False, 4
+    assert looks(3) == [False]
