@@ -29,7 +29,8 @@ Pop-Location
 Copy-Item dist\Bawk\* $stage -Recurse
 & "$tools\makeappx.exe" pack /d $stage /p "dist\Bawk-$version-store.msix" /o | Out-Null; Check
 
-Get-ChildItem dist\Bawk-* -File | ForEach-Object {
+$sums = Get-ChildItem dist\Bawk-* -File | ForEach-Object {
     "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
-} | Set-Content dist\SHA256SUMS.txt -Encoding ascii
+}
+[IO.File]::WriteAllText("$PWD\dist\SHA256SUMS.txt", ($sums -join "`n") + "`n")
 Get-ChildItem dist -File | Format-Table Name, Length

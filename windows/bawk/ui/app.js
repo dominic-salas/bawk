@@ -376,6 +376,9 @@ async function begin() {
   open();
   addEventListener("hashchange", async () => { now = await ask("state"); open(); page.focus(); });
 }
+// The line around what has the focus is for people who use the keyboard.
+addEventListener("keydown", (e) => { if (e.key === "Tab" || e.key.startsWith("Arrow")) document.documentElement.classList.add("keys"); }, true);
+addEventListener("pointerdown", () => document.documentElement.classList.remove("keys"), true);
 matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => now && dress());
 setTimeout(() => {
   if (!now) page.replaceChildren(el("h1", {}, "This page did not load"), note("Close the window and open Bawk again. If that does not help, restart the PC."));

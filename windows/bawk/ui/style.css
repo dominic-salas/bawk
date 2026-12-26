@@ -57,7 +57,7 @@ button.main:hover { opacity: 0.9; }
 button.small { min-height: 32px; padding: 0 12px; font-size: 15px; }
 button:disabled { opacity: 0.5; cursor: default; }
 :focus-visible { outline: 2px solid var(--title); outline-offset: 2px; }
-main:focus-visible { outline: none; }
+main:focus-visible, :root:not(.keys) :is(a, button):focus-visible { outline: none; }
 input[type="text"], textarea, select {
   width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--input); border-radius: 3px;
   background: var(--ground); color: var(--title); font: 400 16px/1.5 "Sofia Sans", sans-serif;
