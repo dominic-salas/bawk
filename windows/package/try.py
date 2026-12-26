@@ -19,7 +19,7 @@ from typing import Any
 import numpy as np
 from PIL import ImageGrab
 
-from bawk import model, speech
+from bawk import VERSION, model, speech
 from bawk.field import Fields
 from bawk.keyboard import Keyboard
 from bawk.record import Record
@@ -217,7 +217,9 @@ def windows() -> None:
     wait_for("Bawk starts and has its shortcut", lambda: read_json(status), 30)
     check("the shortcut is free", read_json(status)["hotkey"] == "")
     wait_for("the window opens", own_window, 40)
-    time.sleep(6)
+    wait_for("the first page says what to do", lambda: "Three steps, then talk" in shown(), 30)
+    check("the version is on it", VERSION in shown())
+    time.sleep(1)
     user32.SetForegroundWindow(own_window())
     picture("window")
     Record(data).add("Remember to order three lamps.", "notepad.exe")
@@ -247,6 +249,17 @@ def press(page: str) -> bool:
     return bool(fields_of_window._ask(link, patience=20))
 
 
+def shown() -> str:
+    """All text of the window, the way a screen reader gets it."""
+
+    def names(automation: Any) -> str:
+        window = automation.ElementFromHandle(own_window())
+        found = window.FindAll(4, automation.CreateTrueCondition())
+        return "\n".join(found.GetElement(i).CurrentName or "" for i in range(found.Length))
+
+    return str(fields_of_window._ask(names, patience=20) or "")
+
+
 def pages() -> None:
     """Pictures of every page with something on it, for the project page and the Store."""
     store, record = Store(data), Record(data)
@@ -268,9 +281,10 @@ def pages() -> None:
     window, frame = own_window(), wintypes.RECT()
     for size, (width, height) in {"window": (1040, 740), "store": (1440, 900)}.items():
         user32.SetWindowPos(window, -1, 40, 40, width, height, 0)
-        for page in ("Home", "Style", "Words", "Learned", "History", "Settings", "Help"):
+        for page, says in PAGES.items():
             wait_for(f"the page {page} opens", lambda page=page: press(page), 20)
-            time.sleep(1.5)
+            wait_for(f"it says: {says}", lambda says=says: says in shown(), 20)
+            time.sleep(1)
             ctypes.WinDLL("dwmapi").DwmGetWindowAttribute(window, 9, ctypes.byref(frame), 16)
             edges = (frame.left, frame.top, frame.right, frame.bottom)
             ImageGrab.grab(edges).save(out / f"{size}-{page.lower()}.png")
@@ -278,6 +292,15 @@ def pages() -> None:
     subprocess.run([str(program), "--quit"])
 
 
+PAGES = {
+    "Home": "Talk instead of typing",
+    "Style": "I will let you know",
+    "Words": "Zanzibar",
+    "Learned": "What Bawk learned",
+    "History": "bring the blue one",
+    "Settings": "Shortcut",
+    "Help": "Report a bug",
+}
 SAMPLES = (
     ("winword.exe", "The meeting moved to Thursday at 2:30 p.m., so there is time for lunch."),
     ("discord.exe", "see you tmrw, bring the blue one"),

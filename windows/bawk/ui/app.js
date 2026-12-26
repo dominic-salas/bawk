@@ -374,5 +374,9 @@ async function begin() {
   open();
   addEventListener("hashchange", async () => { now = await ask("state"); open(); page.focus(); });
 }
+matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => now && dress());
+setTimeout(() => {
+  if (!now) page.replaceChildren(el("h1", {}, "This page did not load"), note("Close the window and open Bawk again. If that does not help, restart the PC."));
+}, 15000);
 if (window.pywebview?.api?.state) begin();
 else addEventListener("pywebviewready", begin);

@@ -23,7 +23,7 @@ about.write_text(
 parts = Analysis(
     [str(root / "start.py")],
     pathex=[str(root)],
-    datas=[(str(root / "bawk" / name), f"bawk/{name}") for name in ("data", "fonts", "ui")]
+    datas=[(str(root / "bawk" / name), f"bawk/{name}") for name in ("data", "ui")]
     + [(str(root / "bawk/bawk.ico"), "bawk")],
     hiddenimports=["comtypes.stream"],
     excludes=["tkinter", "matplotlib", "scipy", "PIL.ImageQt", "PyQt5", "PyQt6", "gi", "pytest"],

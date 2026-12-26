@@ -16,6 +16,7 @@ _user32 = ctypes.WinDLL("user32", use_last_error=True)
 _kernel32 = ctypes.WinDLL("kernel32")
 _advapi32 = ctypes.WinDLL("advapi32")
 _ntdll = ctypes.WinDLL("ntdll")
+_dwmapi = ctypes.WinDLL("dwmapi")
 _user32.GetForegroundWindow.restype = wintypes.HWND
 _user32.GetWindowThreadProcessId.argtypes = (wintypes.HWND, ctypes.POINTER(wintypes.DWORD))
 _user32.FindWindowExW.restype = wintypes.HWND
@@ -24,6 +25,12 @@ _user32.GetClassNameW.argtypes = (wintypes.HWND, wintypes.LPWSTR, ctypes.c_int)
 _user32.GetWindowTextW.argtypes = (wintypes.HWND, wintypes.LPWSTR, ctypes.c_int)
 _kernel32.OpenProcess.restype = wintypes.HANDLE
 _kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+_dwmapi.DwmSetWindowAttribute.argtypes = (
+    wintypes.HWND,
+    wintypes.DWORD,
+    ctypes.c_void_p,
+    wintypes.DWORD,
+)
 _advapi32.OpenProcessToken.argtypes = (
     wintypes.HANDLE,
     wintypes.DWORD,
@@ -135,6 +142,13 @@ def own_window() -> int:
         if kind.value.startswith("WindowsForms"):
             return found
     return 0
+
+
+def paint_title_bar(handle: int, light: bool) -> None:
+    """In the colours of the page under it. Windows 10 knows only light and dark."""
+    dark, ground = ctypes.c_int(not light), ctypes.c_uint(0xF2F4F4 if light else 0x121212)
+    for what, value in ((20, dark), (35, ground)):
+        _dwmapi.DwmSetWindowAttribute(handle, what, ctypes.byref(value), 4)
 
 
 def takes_keys(handle: int) -> bool:

@@ -12,7 +12,7 @@ from numpy.typing import NDArray
 from PIL import Image, ImageDraw, ImageFont
 
 WIDTH, HEIGHT = 520, 48
-_FONTS = Path(__file__).with_name("fonts")
+_FONTS = Path(__file__).with_name("ui") / "fonts"
 
 # The ground is see-through; what is on it is not.
 _GROUND, _LINE, _TITLE, _TEXT, _QUIET = "#121212C0", "#454545C0", "#F2F2F0", "#D0D0CD", "#A3A3A0"

@@ -10,6 +10,7 @@ from pathlib import Path
 from bawk import NAME
 
 _RUN = r"Software\Microsoft\Windows\CurrentVersion\Run"
+_LOOK = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
 _NO_PACKAGE = 15700
 
 
@@ -44,6 +45,17 @@ def starts_with_windows() -> bool:
             return bool(winreg.QueryValueEx(key, NAME)[0])
     except OSError:
         return False
+
+
+def windows_is_light() -> bool:
+    """Which of the two looks Windows gives to programs."""
+    import winreg
+
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _LOOK) as key:
+            return bool(winreg.QueryValueEx(key, "AppsUseLightTheme")[0])
+    except OSError:
+        return True
 
 
 def start_with_windows(on: bool) -> None:

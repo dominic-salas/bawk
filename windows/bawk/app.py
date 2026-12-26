@@ -20,7 +20,7 @@ from bawk.settings import STYLES, Settings, Store, read_json
 from bawk.sound import Meter, Microphone, microphones
 from bawk.style.shorts import BUILT_IN
 from bawk.text import Place, write
-from bawk.window import own_window
+from bawk.window import own_window, paint_title_bar
 
 log = logging.getLogger("bawk")
 
@@ -83,7 +83,14 @@ class Api:
         except OSError as error:
             log.warning("settings not changed: %s", type(error).__name__)
             return {"problem": "The settings file is in use. Nothing was changed, so try again."}
+        self._paint(own_window())
         return self.state()
+
+    def _paint(self, window: int) -> None:
+        theme = self._store.load().theme
+        if window:
+            light = theme == "light" or (theme == "system" and startup.windows_is_light())
+            paint_title_bar(window, light)
 
     def put(self, kind: str, key: str, value: str | None) -> dict[str, Any]:
         """Adds or changes one line of a list, or removes it when there is no value."""
@@ -257,12 +264,19 @@ def _bring_to_front() -> None:
 
 def main(folder: Path) -> int:
     import webview
+    from webview.platforms.winforms import BrowserView
 
     log_to(folder, "window.log")
     if not only_one(f"{NAME}Window"):
         _bring_to_front()
         return 0
     api = Api(folder)
+    # It would follow Windows' own look, at the start and whenever that changes.
+    setattr(  # noqa: B010
+        BrowserView.BrowserForm,
+        "update_title_bar_theme",
+        lambda form: api._paint(form.Handle.ToInt32()),
+    )
     page = Path(__file__).with_name("ui") / "index.html"
     webview.create_window(
         NAME,

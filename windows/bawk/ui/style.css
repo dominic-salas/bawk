@@ -1,7 +1,7 @@
-@font-face { font-family: "Sofia Sans"; src: url(../fonts/sofia_sans.ttf); font-weight: 1 1000; }
-@font-face { font-family: "Sofia Sans Condensed"; src: url(../fonts/sofia_sans_condensed.ttf); font-weight: 1 1000; }
-@font-face { font-family: "Martian Mono"; src: url(../fonts/martian_mono.ttf); font-weight: 100 800; }
-@font-face { font-family: "Doto"; src: url(../fonts/doto.ttf); font-weight: 100 900; }
+@font-face { font-family: "Sofia Sans"; src: url(fonts/sofia_sans.ttf); font-weight: 1 1000; }
+@font-face { font-family: "Sofia Sans Condensed"; src: url(fonts/sofia_sans_condensed.ttf); font-weight: 1 1000; }
+@font-face { font-family: "Martian Mono"; src: url(fonts/martian_mono.ttf); font-weight: 100 800; }
+@font-face { font-family: "Doto"; src: url(fonts/doto.ttf); font-weight: 100 900; }
 
 :root {
   --ground: #121212; --panel: #1b1b1b; --raised: #242424; --line: #2e2e2e; --strong: #454545;
