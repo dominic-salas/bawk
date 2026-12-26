@@ -38,13 +38,17 @@ tools=$sdk/cmdline-tools/latest/bin
 export ANDROID_AVD_HOME=$work/avd
 mkdir -p "$ANDROID_AVD_HOME"
 echo no | "$tools/avdmanager" create avd --name tryout --package "$image" --device pixel_6
-"$sdk/emulator/emulator" -avd tryout -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect \
+QEMU_AUDIO_DRV=pa "$sdk/emulator/emulator" -avd tryout -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect \
   -memory 6144 -cores 4 -partition-size 8192 -allow-host-audio > "$out/emulator.txt" 2>&1 &
 jobs+=($!)
 adb=$sdk/platform-tools/adb
 timeout 600 "$adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
 "$adb" shell settings put system screen_off_timeout 1800000
 "$adb" shell wm dismiss-keyguard
+"$adb" emu avd hostmicon
+"$adb" shell mkdir -p /data/local/tmp/bawk
+(while true; do pactl list short source-outputs; sleep 3; done > "$out/microphone.txt" 2>&1) &
+jobs+=($!)
 
 "$adb" install -r app/build/outputs/apk/release/app-release.apk
 "$adb" install -r tryout/build/outputs/apk/debug/tryout-debug.apk
@@ -52,5 +56,7 @@ timeout 600 "$adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)
 result=$("$adb" shell am instrument -w app.bawk.tryout/androidx.test.runner.AndroidJUnitRunner | tee /dev/stderr)
 "$adb" logcat -d > "$out/log.txt"
 grep -E "BawkTryout|AndroidRuntime|FATAL" "$out/log.txt" | tail -60 || true
-"$adb" pull /sdcard/Android/data/app.bawk.tryout/files "$out/pictures" || true
+"$adb" pull /data/local/tmp/bawk "$out/pictures" || true
+sort "$out/microphone.txt" | uniq -c
+grep -iE "audio|mic|pulse" "$out/emulator.txt" | tail -20 || true
 grep -q "^OK (" <<< "$result"

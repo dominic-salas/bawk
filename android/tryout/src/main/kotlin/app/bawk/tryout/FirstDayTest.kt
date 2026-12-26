@@ -13,7 +13,6 @@ import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import java.io.File
 import java.util.regex.Pattern
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -145,9 +144,17 @@ class FirstDayTest {
         picture("$name-listening")
         val area = pill.visibleBounds
         device.click(area.right - area.height() / 2, area.centerY())
-        val done = device.wait(Until.findObject(By.descStartsWith("Typed.")), WRITE)
-        picture("$name-typed")
-        assertNotNull("It did not finish. The bubble says: ${bubbleSays()}", done)
+        val said = mutableListOf<String>()
+        val until = System.currentTimeMillis() + WRITE
+        while (System.currentTimeMillis() < until) {
+            val says = bubbleSays()
+            if (says != said.lastOrNull()) said += says
+            if (says.startsWith("Typed.")) return picture("$name-typed")
+            if (says == "Bawk") break
+            Thread.sleep(100)
+        }
+        picture("$name-failed")
+        throw AssertionError("It did not type. The bubble said: $said")
     }
 
     private fun undo() {
@@ -155,8 +162,9 @@ class FirstDayTest {
         device.click(area.left + area.height() + area.height() / 2, area.centerY())
     }
 
+    /** The bubble is a view without a name, unlike the parts of the app's own pages. */
     private fun bubbleSays(): String =
-        device.findObjects(By.pkg(BAWK)).mapNotNull { it.contentDescription }.joinToString(" | ")
+        device.findObject(By.pkg(BAWK).clazz("android.view.View").desc(BUBBLE))?.contentDescription.orEmpty()
 
     private fun textOf(box: String): String {
         val text = find(By.desc(box)).text.orEmpty()
@@ -193,19 +201,20 @@ class FirstDayTest {
     }
 
     private fun picture(name: String) {
-        val folder = InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null)
-        device.takeScreenshot(File(folder, "$name.png"))
+        shell("screencap -p $PICTURES/$name.png")
     }
 
     private fun shell(command: String) = device.executeShellCommand(command)
 
     private companion object {
         const val TAG = "BawkTryout"
+        const val PICTURES = "/data/local/tmp/bawk"
         const val BAWK = "app.bawk.voice"
         const val SOON = 20_000L
         const val DOWNLOAD = 15 * 60_000L
         const val WRITE = 120_000L
         const val LISTEN = 19_000L
+        val BUBBLE: Pattern = Pattern.compile("(?!Tap here).+", Pattern.DOTALL)
         val IDLE: BySelector = By.pkg(BAWK).desc("Bawk")
     }
 }
