@@ -124,11 +124,19 @@ class FirstDayTest {
     private fun openBawk() {
         shell("am start -W -n $BAWK/.ui.MainActivity")
         find(By.pkg(BAWK).text("Settings"))
+        settle()
     }
 
     private fun openBoxes() {
         shell("am start -W -n app.bawk.tryout/.BoxesActivity")
         find(By.desc(BoxesActivity.NOTE))
+        settle()
+    }
+
+    /** A tap during the change from one app to another is lost. */
+    private fun settle() {
+        device.waitForIdle()
+        Thread.sleep(1_500)
     }
 
     private fun tab(name: String) {
@@ -144,6 +152,7 @@ class FirstDayTest {
         picture("$name-listening")
         val area = pill.visibleBounds
         device.click(area.right - area.height() / 2, area.centerY())
+        Log.i(TAG, "Microphone: " + shell("dumpsys audio").lines().filter { "silenced" in it || "source client" in it }.takeLast(4))
         val said = mutableListOf<String>()
         val until = System.currentTimeMillis() + WRITE
         while (System.currentTimeMillis() < until) {
@@ -179,7 +188,9 @@ class FirstDayTest {
 
     private fun find(what: BySelector): UiObject2 = device.wait(Until.findObject(what), SOON) ?: run {
         picture("not-found")
-        Log.i(TAG, "On the screen: " + device.findObjects(By.textContains("")).map { it.text })
+        Log.i(TAG, "On the screen: " + device.findObjects(By.textContains("")).mapNotNull { it.text })
+        Log.i(TAG, "With the cursor: " + device.findObjects(By.focused(true)).map { "${it.applicationPackage} ${it.className} ${it.contentDescription}" })
+        Log.i(TAG, "Keyboard: " + shell("dumpsys input_method").lines().filter { "mInputShown" in it || "mCurClient" in it || "packageName=" in it })
         throw AssertionError("Not on the screen: $what")
     }
 

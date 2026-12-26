@@ -26,6 +26,7 @@ import app.bawk.voice.store
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -45,6 +46,7 @@ class BawkService : AccessibilityService() {
     private lateinit var dictation: Dictation
     private lateinit var bubble: Bubble
     private var refreshPending = false
+    private var later: Job? = null
     private var catching: ((TalkKey) -> Unit)? = null
     private var pressed = 0
     private var pressedAt = 0L
@@ -187,8 +189,9 @@ class BawkService : AccessibilityService() {
     }
 
     /** Many events arrive together, so the screen is read once after they settle. */
-    private fun update() {
+    private fun update(again: Int = LATER_CHECKS) {
         if (!::dictation.isInitialized || refreshPending) return
+        later?.cancel()
         refreshPending = true
         scope.launch {
             delay(SETTLE_MS)
@@ -207,6 +210,11 @@ class BawkService : AccessibilityService() {
                 AppRules.isEnabled(field.packageName, settings.apps)
             bubble.place(settings, keyboardTop)
             bubble.show(wanted || dictation.state != DictationState.Idle)
+            // A slow phone can show the keyboard or the cursor later than it says so.
+            if (!wanted && again > 0) later = scope.launch {
+                delay(LATER_MS)
+                update(again - 1)
+            }
         }
     }
 
@@ -259,6 +267,8 @@ class BawkService : AccessibilityService() {
         private val VOLUME_KEYS = setOf(KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN)
         private val SYSTEM_KEYS = setOf(KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_HOME, KeyEvent.KEYCODE_POWER, KeyEvent.KEYCODE_APP_SWITCH, KeyEvent.KEYCODE_WAKEUP)
         private const val SETTLE_MS = 80L
+        private const val LATER_MS = 700L
+        private const val LATER_CHECKS = 2
         private const val SNOOZE_MS = 60 * 60_000L
         private val current = MutableStateFlow<BawkService?>(null)
 

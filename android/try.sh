@@ -54,5 +54,5 @@ result=$("$adb" shell am instrument -w app.bawk.tryout/androidx.test.runner.Andr
 "$adb" logcat -d > "$out/log.txt"
 grep -E "BawkTryout|AndroidRuntime|FATAL" "$out/log.txt" | tail -60 || true
 "$adb" pull /data/local/tmp/bawk "$out/pictures" || true
-tail -20 "$out/voice.txt" "$out/emulator.txt"
+for file in voice emulator; do echo "$file:"; tail -n 20 "$out/$file.txt"; done
 grep -q "^OK (" <<< "$result"
