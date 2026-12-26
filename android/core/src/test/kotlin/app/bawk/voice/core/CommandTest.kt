@@ -56,6 +56,15 @@ class CommandTest {
     }
 
     @Test
+    fun `a message is only sent while the chat is still open`() {
+        val chrome = "com.android.chrome"
+        assertTrue(AppRules.maySend(Category.PERSONAL, "com.whatsapp", Settings()))
+        assertTrue(AppRules.maySend(Category.PERSONAL, chrome, Settings(), "discord.com/channels/1"))
+        assertFalse(AppRules.maySend(Category.PERSONAL, chrome, Settings(), "example.com/form"))
+        assertFalse(AppRules.maySend(Category.OTHER, chrome, Settings(), "discord.com/channels/1"))
+    }
+
+    @Test
     fun `a short form typed back in full twice is turned off`() {
         val fix = Corrections.find("see you tmrw then", "see you tomorrow then")
         val once = Settings().suggest(fix)

@@ -663,3 +663,75 @@ def test_ends_at_once_while_the_model_still_reads(world: World) -> None:
     world.wait()
     assert time.monotonic() - began < 1 and not world.wrote
     held.set()
+
+
+def interrupted(world: World, heard: str) -> None:
+    """Said in a chat, but another window came in front before any of it was typed."""
+    world.heard, world.accepts = heard, 0
+    world.say(LOUD, LOUD)
+    world.accepts = 10_000
+
+
+def test_kept_words_never_press_enter_outside_a_chat(world: World) -> None:
+    interrupted(world, "Remove the old folder, press enter.")
+    world.front = Front(11, "c:\\windowsterminal.exe", "Terminal")
+    world.session.toggle()
+    world.wait()
+    text, window, messages = world.wrote[-1]
+    assert text.lower().startswith("remove the old folder") and window == 11
+    assert "enter" not in text and "\n" not in text and not messages
+
+
+def test_kept_words_are_sent_in_a_chat(world: World) -> None:
+    interrupted(world, "See you there, press enter.")
+    world.session.toggle()
+    world.wait()
+    assert world.wrote[-1] == ("see you there", 7, True)
+
+
+@pytest.mark.parametrize(
+    ("front", "field"),
+    [
+        (Front(11, "c:\\windowsterminal.exe", "Terminal"), EMPTY),
+        (NOTES, replace(EMPTY, one_line=True)),
+    ],
+)
+def test_the_rest_has_no_new_lines_where_they_would_send_it(
+    world: World, front: Front, field: Field
+) -> None:
+    world.heard, world.accepts = "First, new line second new line third.", 2
+    world.say(LOUD, LOUD)
+    assert "\n" in world.session._rest
+    world.accepts, world.front, world.field = 10_000, front, field
+    world.session.toggle()
+    world.wait()
+    assert "third" in world.wrote[-1][0] and "\n" not in world.wrote[-1][0]
+
+
+def test_an_error_while_typing_never_types_it_twice(world: World) -> None:
+    def broken() -> None:
+        raise MemoryError
+
+    world.on_letters = broken
+    world.say(LOUD, LOUD)
+    assert world.problems == ["Bawk failed"] and world.session.state == OFF
+    world.on_letters = None
+    world.heard = "Another day."
+    world.say(LOUD, LOUD)
+    assert [text for text, *_ in world.wrote] == ["another day"]
+
+
+def test_no_memory_for_a_thread_never_leaves_it_listening(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def full(_: threading.Thread) -> None:
+        raise RuntimeError("can't start new thread")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(threading.Thread, "start", full)
+        world.session.start()
+        assert world.session.state == OFF and world.problems == ["Bawk failed"]
+    with monkeypatch.context() as patch:
+        patch.setattr(threading.Timer, "start", full)
+        world.say(LOUD, LOUD)
+    assert world.session.state == OFF and len(world.wrote) == 1

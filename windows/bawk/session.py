@@ -46,6 +46,7 @@ _UNDO = re.compile(r"undo(?: that| it)?(?: please)?|scratch that")
 _AGAIN = re.compile(r"(?:type|paste|write) (?:that|it) again")
 _RESTYLE = re.compile(r"(?:make|write) (?:it|this|that) (?:more )?(formal|professional|casual)")
 _SENT = re.compile(r"[\s.,;!?]*\b(?:and )?(?:press|hit) (?:enter|send)[\s.!]*$", re.IGNORECASE)
+_CHATS = (Category.PERSONAL, Category.WORK)
 _SEARCH = re.compile(r"search|find|address|url|filter|^to\b|recipient", re.IGNORECASE)
 
 
@@ -113,6 +114,7 @@ class Session:
         self._changing = threading.RLock()  # so that a tap never lands halfway through a change
         self._raw = ""  # what the model heard, until some of it is typed
         self._rest = ""  # what is left to type when only a part went in
+        self._for_chat = False  # they were said in a chat
         self._kept_at = 0.0
         self._past = History()
         self._half: Typed | None = None  # what is on the screen of words that go on in _rest
@@ -199,13 +201,23 @@ class Session:
                 if not self._closing:
                     self._listener.failed("Bawk failed", "Start again")
             finally:
-                self._unloading = threading.Timer(_UNLOAD_AFTER, self._idle)
-                self._unloading.daemon = True
-                self._unloading.start()
-                self._say(OFF)  # last: from here on the next tap can begin
+                try:
+                    unloading = threading.Timer(_UNLOAD_AFTER, self._idle)
+                    unloading.daemon = True
+                    unloading.start()
+                    self._unloading = unloading
+                except (RuntimeError, MemoryError):
+                    log.warning("no timer: out of memory")
+                finally:
+                    self._say(OFF)  # last: from here on the next tap can begin
 
         self._thread = threading.Thread(target=run, name="session", daemon=True)
-        self._thread.start()
+        try:
+            self._thread.start()
+        except (RuntimeError, MemoryError):
+            self._thread = None
+            self._say(OFF)
+            self._listener.failed("Bawk failed", "The PC is out of memory")
 
     def _idle(self) -> None:
         with self._changing:
@@ -265,6 +277,7 @@ class Session:
             self._listener.failed("Not in a password box", "Nothing was kept")
             return
         self._raw, self._kept_at = words, self._clock()
+        self._for_chat = front.category(self._mine.programs) in _CHATS
         self._type(front, field)
 
     def _show(self, words: str) -> None:
@@ -367,23 +380,32 @@ class Session:
         if half and not self._is_here(half, front) and self._at_cursor(front, field) is not half:
             half = None  # the rest goes somewhere else
         follows = self._untouched(front)
-        if self._rest:
-            text = self._rest
-        elif _AGAIN.fullmatch(said):
-            text = self._again
+        goes_on = bool(self._rest)
+        if goes_on or _AGAIN.fullmatch(said):
+            text, raw = self._rest or self._again, ""
+            if place.one_line:  # a new line could run a command or send a form
+                text = " ".join(text.split("\n"))
         else:
-            if place.category in (Category.PERSONAL, Category.WORK) and _SENT.search(raw):
-                raw, messages = _SENT.sub("", raw), True
+            chat = place.category in _CHATS
+            # Words kept from a chat can end up elsewhere, and then nothing is sent.
+            if (chat or self._for_chat) and _SENT.search(raw):
+                raw, messages = _SENT.sub("", raw), chat
             text = write(raw, self._mine, place)
         if not text and not messages:  # only "um", or all of it was taken back while speaking
             self._raw = ""
             self._listener.done("")
             return
-        typed = self._write(text, front, messages)
+        try:
+            typed = self._write(text, front, messages)
+        except Exception:
+            # Nobody knows how much went in, so the next tap must not type it a second time.
+            self._raw, self._rest, self._again = "", "", text
+            raise
+        if typed or goes_on:
+            self._rest = text[typed:]
         if typed or not text:
             self._raw, self._again = "", text
             self._listener.typed(text[:typed], front)
-            heard = "" if self._rest or _AGAIN.fullmatch(said) else raw
             tick = self._last_input()
             if messages:
                 self._past.sent(front.handle)  # so no longer there to change
@@ -392,12 +414,11 @@ class Session:
                 was = None
                 if over.strip() and len(over) <= LONGEST_SELECTED and not front.terminal:
                     was = Typed(over, front.handle, own=False)  # comes back with undo
-                new = Typed(text[:typed], front.handle, tick, heard, was, follows)
+                new = Typed(text[:typed], front.handle, tick, raw, was, follows)
                 if half:
                     new = replace(half, text=half.text + new.text, window=new.window, tick=tick)
                 self._half = new
                 self._past.swap(half, new)
-        self._rest = text[typed:] if typed or self._rest else ""
         if typed < len(text):
             self._listener.failed(
                 *(

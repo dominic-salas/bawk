@@ -113,6 +113,10 @@ object AppRules {
         }
     }
 
+    /** A send button belongs to a message only in a chat. A browser can show another page than when the words were said. */
+    fun maySend(said: Category, packageName: String, settings: Settings, site: String = ""): Boolean =
+        listOf(said, toneFor(packageName, settings, site).category).all { it == Category.PERSONAL || it == Category.WORK }
+
     fun toneFor(packageName: String, settings: Settings, site: String = ""): Tone {
         val rule = settings.apps[packageName]
         val category = rule?.category ?: siteCategory(site) ?: defaultCategory(packageName)

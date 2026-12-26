@@ -258,7 +258,7 @@ class Dictation(
         else store.remember(entry.copy(text = text, raw = answer.raw, recording = null, tookMs = SystemClock.elapsedRealtime() - started))
         when {
             message == null -> insert(entry.id, text, answer.raw, tone, entry.app)
-            entry.category != Category.PERSONAL && entry.category != Category.WORK -> {
+            !AppRules.maySend(entry.category, entry.app, store.settings.value, fields.site(entry.app)) -> {
                 if (text.isNotEmpty()) insert(entry.id, text, answer.raw, tone, entry.app)
                 tell("“Press send” only works in chats")
             }
