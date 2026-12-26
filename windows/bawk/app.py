@@ -5,6 +5,7 @@ import ctypes
 import logging
 import os
 import threading
+import time
 import webbrowser
 from collections.abc import Callable
 from contextlib import suppress
@@ -255,11 +256,20 @@ class _Listening:
         self._microphone.stop()
 
 
-def _bring_to_front() -> None:
-    user32 = ctypes.WinDLL("user32")
-    if window := own_window():
-        user32.ShowWindow(window, 9)
-        user32.SetForegroundWindow(window)
+def _first(patience: float = 10) -> bool:
+    """False when the window is open already: then it comes to the front. One that was just
+    closed takes a moment to go away, and one that got stuck is not waited for any longer."""
+    until = time.monotonic() + patience
+    while not only_one(f"{NAME}Window"):
+        if window := own_window():
+            user32 = ctypes.WinDLL("user32")
+            user32.ShowWindow(window, 9)
+            user32.SetForegroundWindow(window)
+            return False
+        if time.monotonic() > until:
+            break
+        time.sleep(0.2)
+    return True
 
 
 def main(folder: Path) -> int:
@@ -267,8 +277,7 @@ def main(folder: Path) -> int:
     from webview.platforms.winforms import BrowserView
 
     log_to(folder, "window.log")
-    if not only_one(f"{NAME}Window"):
-        _bring_to_front()
+    if not _first():
         return 0
     api = Api(folder)
     # It would follow Windows' own look, at the start and whenever that changes.

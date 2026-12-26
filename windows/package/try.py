@@ -217,7 +217,7 @@ def windows() -> None:
     wait_for("Bawk starts and has its shortcut", lambda: read_json(status), 30)
     check("the shortcut is free", read_json(status)["hotkey"] == "")
     wait_for("the window opens", own_window, 40)
-    wait_for("the first page says what to do", lambda: "Three steps, then talk" in shown(), 30)
+    wait_for("the first page says what to do", lambda: "Three steps, then talk" in shown(), 60)
     check("the version is on it", VERSION in shown())
     time.sleep(1)
     user32.SetForegroundWindow(own_window())

@@ -9,6 +9,7 @@ import sys
 import threading
 import webbrowser
 from collections.abc import Iterable
+from ctypes import wintypes
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
@@ -46,7 +47,10 @@ def only_one(name: str) -> int:
     """Something to keep for as long as this runs, or 0 when another one already does."""
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     mutex = kernel32.CreateMutexW(None, False, f"Local\\{name}")
-    return 0 if ctypes.get_last_error() == _ALREADY_RUNNING else int(mutex)
+    if ctypes.get_last_error() != _ALREADY_RUNNING:
+        return int(mutex)
+    kernel32.CloseHandle(wintypes.HANDLE(mutex))
+    return 0
 
 
 def start(arguments: Iterable[str]) -> None:
