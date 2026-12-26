@@ -8,14 +8,14 @@ the words are typed where your cursor is, in any app.
 A free alternative to Wispr Flow for Windows and Android: no account, no subscription, no word
 limit, and nothing you say goes to a server.
 
-**There is no app to download yet.** Version 1.0.0 is still being tested. When it is ready, it will be on
-the [releases page](https://github.com/dominic-salas/bawk/releases). The speech model there is only a
-part of Bawk, not the app.
+**[⬇ Download Bawk](https://github.com/dominic-salas/bawk/releases/latest)**
 
 Windows 10 or 11 (64-bit), 4 GB of memory. Android 11 or newer, 64-bit ARM. The first start
 downloads the speech model once (501 MB, about 650 MB on disk). After that it works offline.
 
 <img src="docs/bar.png" width="520" alt="The bar with the words heard so far: meeting moved to Thursday, please tell Kathryn">
+
+<img src="docs/home.png" width="720" alt="Bawk's window on Windows, with the shortcut, a box to try it in and things you can say">
 
 ## What it does
 
@@ -25,16 +25,19 @@ downloads the speech model once (501 MB, about 650 MB on disk). After that it wo
   see-through bar as you say them, and the text is typed right after you stop. On a 4-core PC with
   a computer voice, a 14-second dictation was typed 0.3 to 0.6 seconds after the last tap.
 - **Cleans up what you say.** It drops "um" and repeated words, understands "at two, no, three"
-  and "it's not, it doesn't work",
-  and writes numbers, times, prices and spoken lists the usual way.
+  and "it's not, it doesn't work", and writes numbers, times, prices and spoken lists the usual
+  way.
 - **Writes for the place.** Full sentences in email, lighter ones in chats. You pick the style for
   chats, work, email and everything else, and can set single programs apart (Windows) or single
   apps (Android).
+
+  <img src="docs/style.png" width="640" alt="The Style page: how the same sentence is written in chats, work and email">
+
 - **Learns from your fixes.** Correct a word where Bawk typed it. After the second time Bawk gets
   it right by itself. You can see everything it learned, and erase it.
 - **Knows your names.** Add the names and terms you use, and Bawk writes them your way. On Windows it
-  also listens for them: in a test with computer voices and 20
-  unusual names, names in the list came out right 53% of the time, against 33% without it.
+  also listens for them: in a test with computer voices and 20 unusual names, names in the
+  list came out right 53% of the time, against 33% without it.
 - **Takes it back.** Say "undo" to remove or restore what Bawk typed, and "make it formal" or
   "make it casual" to change it.
 - **Saves typing.** Say "my address" and it types a text you saved.
@@ -48,8 +51,6 @@ If you need other languages, a Mac or Linux, or a choice of speech models, look 
 [Handy](https://github.com/cjpais/Handy), which is free and offline too.
 
 ## Install
-
-These steps are for when version 1.0.0 is out.
 
 ### Windows
 
