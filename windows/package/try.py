@@ -186,7 +186,8 @@ def password_box() -> None:
     shown = subprocess.Popen(["powershell", "-NoProfile", "-Command", BOXES])
     wait_for("the test boxes are in front", lambda: in_front().title.startswith("boxes"), 30)
     time.sleep(1)
-    check("an ordinary box is not taken for a password box", fields.secret() is False)
+    # Asked again when it did not answer in time, as Bawk does.
+    wait_for("an ordinary box is not taken for a password box", lambda: fields.secret() is False, 5)
     session.toggle()
     while not recording.over:
         time.sleep(0.05)
