@@ -44,7 +44,7 @@ jobs:
     timeout-minutes: 75
     strategy:
       fail-fast: false
-      matrix: { api: [30, 36] }
+      matrix: { api: [30, 34, 36] }
     defaults: { run: { working-directory: android } }
     steps:
       - uses: actions/checkout@v5

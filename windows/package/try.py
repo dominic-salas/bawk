@@ -391,12 +391,11 @@ def scales() -> None:
             window = own_window()
             wait_for("the page is there too", lambda: "Talk instead of typing" in shown(), 60)
             tell("scale 150")
-            place, room = wintypes.RECT(), wintypes.RECT()
+            place, taskbar = wintypes.RECT(), wintypes.RECT()
             user32.GetWindowRect(window, ctypes.byref(place))
-            user32.SystemParametersInfoW(48, 0, ctypes.byref(room), 0)
-            check(
-                "all of it is on the screen", place.top >= room.top and place.bottom <= room.bottom
-            )
+            user32.GetWindowRect(user32.FindWindowW("Shell_TrayWnd", None), ctypes.byref(taskbar))
+            print(f"     from {place.top} to {place.bottom}, the taskbar begins at {taskbar.top}")
+            check("all of it is on the screen", 0 <= place.top < place.bottom <= taskbar.top)
     finally:
         scale.set(scale.now)
         subprocess.run([str(program), "--quit"])

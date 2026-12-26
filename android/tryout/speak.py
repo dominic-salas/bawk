@@ -34,8 +34,10 @@ last = ""
 while True:
     try:
         phone.injectAudio(pieces())
+        now = "The phone stopped listening."
     except grpc.RpcError as error:
-        if (now := f"{error.code()} {error.details()}") != last:
-            print(now, flush=True)
-            last = now
+        now = f"{error.code()} {error.details()}"
+    if now != last:
+        print(time.strftime("%H:%M:%S"), now, flush=True)
+        last = now
     time.sleep(1)

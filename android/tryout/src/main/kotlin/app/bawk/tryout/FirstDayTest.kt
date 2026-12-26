@@ -101,6 +101,11 @@ class FirstDayTest {
         val hint = "Tap here, then tap the bubble"
         scrollTo(By.desc(hint)).click()
         dictate("7-try-it")
+        val arrived = waitFor { textOf(hint).isNotEmpty() }
+        if (!arrived) {
+            picture("7-try-it-empty")
+            Log.i(TAG, "In Bawk: " + device.findObjects(By.pkg(BAWK)).map { "${it.className} ${it.contentDescription} ${it.text}" })
+        }
         assertSaid(textOf(hint))
         device.pressBack()
     }
