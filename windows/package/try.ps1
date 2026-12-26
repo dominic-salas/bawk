@@ -16,6 +16,9 @@ Install
 Check "the program is there" (Test-Path $app\Bawk.exe)
 Check "it starts with Windows" ((Get-ItemProperty $run).Bawk -like "*--background")
 
+# Room for the pictures, where Windows lets it be set.
+try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { "     the screen keeps its size" }
+
 Add-Type -AssemblyName System.Speech
 $voice = New-Object System.Speech.Synthesis.SpeechSynthesizer
 $kind = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo 16000, Sixteen, Mono

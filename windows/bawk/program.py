@@ -12,7 +12,7 @@ from collections.abc import Iterable
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-from bawk import NAME, VERSION, hotkey, links, model
+from bawk import NAME, VERSION, com, hotkey, links, model
 from bawk.field import Fields
 from bawk.hotkey import Hotkey
 from bawk.keyboard import Keyboard, escape_pressed
@@ -110,6 +110,7 @@ class _Watcher:
 
 def _muted() -> bool:
     """Whether Windows has the microphone muted. It is never unmuted from here."""
+    com.load()
     import comtypes
     from pycaw.pycaw import AudioUtilities, IAudioEndpointVolume
 

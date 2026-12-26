@@ -11,6 +11,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from bawk import com
+
 log = logging.getLogger("bawk")
 
 _EDIT, _COMBO, _DOCUMENT = 50004, 50003, 50030  # kinds of control
@@ -103,6 +105,7 @@ class Fields:
 
 
 def _answer(questions: "queue.SimpleQueue[Any]") -> None:
+    com.load()
     import comtypes
     import comtypes.client
 

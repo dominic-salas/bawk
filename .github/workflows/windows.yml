@@ -45,6 +45,9 @@ jobs:
         with: { path: model, key: parakeet-b27b56ca }
       - name: Install it, dictate with the real model, uninstall it
         run: powershell -File windows\package\try.ps1
+      - name: Install and start the Store's package
+        if: success() || failure()
+        run: powershell -File windows\package\try-store.ps1
       - uses: actions/upload-artifact@v5
         if: always()
         with:

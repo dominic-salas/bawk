@@ -11,8 +11,10 @@ import time
 import traceback
 import wave
 from collections.abc import Callable
+from ctypes import wintypes
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 from PIL import ImageGrab
@@ -21,6 +23,7 @@ from bawk import model, speech
 from bawk.field import Fields
 from bawk.keyboard import Keyboard
 from bawk.record import Record
+from bawk.rules.style import Category, Style
 from bawk.session import OFF, Session
 from bawk.settings import Store, read_json
 from bawk.sound import RATE, Samples
@@ -51,7 +54,7 @@ def wait_for(name: str, true: Callable[[], object], seconds: float) -> None:
 
 
 def picture(name: str) -> None:
-    ImageGrab.grab().save(out / f"{re.sub(r"\W+", "-", name)}.png")
+    ImageGrab.grab().save(out / f"{re.sub(r'\W+', '-', name)}.png")
 
 
 class Recording:
@@ -227,9 +230,65 @@ def windows() -> None:
             print(name, (data / name).read_text(encoding="utf-8"))
 
 
+def press(page: str) -> bool:
+    """Opens one of the window's pages, the way a screen reader does."""
+
+    def link(automation: Any) -> bool:
+        from comtypes.gen.UIAutomationClient import IUIAutomationInvokePattern
+
+        named = automation.CreatePropertyCondition(30005, page)
+        a_link = automation.CreatePropertyCondition(30003, 50005)
+        window = automation.ElementFromHandle(own_window())
+        found = window.FindFirst(4, automation.CreateAndCondition(named, a_link))
+        if found:
+            found.GetCurrentPattern(10000).QueryInterface(IUIAutomationInvokePattern).Invoke()
+        return bool(found)
+
+    return bool(fields_of_window._ask(link, patience=20))
+
+
+def pages() -> None:
+    """Pictures of every page with something on it, for the project page and the Store."""
+    store, record = Store(data), Record(data)
+    texting = {Category.PERSONAL: Style.TEXTING}
+    store.change(
+        lambda now: (
+            replace(now, set_up=True, styles=texting, programs={"slack.exe": "work"})
+            .with_word("Kathryn", "Catherine", learned=True)
+            .with_word("Zanzibar")
+            .with_short("tomorrow", "tmrw", learned=True)
+        )
+    )
+    record.clear()
+    for program_name, text in SAMPLES:
+        record.add(text, program_name)
+    subprocess.Popen([str(program)])
+    wait_for("the window opens again", own_window, 40)
+    time.sleep(5)
+    window, frame = own_window(), wintypes.RECT()
+    for size, (width, height) in {"window": (1040, 740), "store": (1440, 900)}.items():
+        user32.SetWindowPos(window, -1, 40, 40, width, height, 0)
+        for page in ("Home", "Style", "Words", "Learned", "History", "Settings", "Help"):
+            wait_for(f"the page {page} opens", lambda page=page: press(page), 20)
+            time.sleep(1.5)
+            ctypes.WinDLL("dwmapi").DwmGetWindowAttribute(window, 9, ctypes.byref(frame), 16)
+            edges = (frame.left, frame.top, frame.right, frame.bottom)
+            ImageGrab.grab(edges).save(out / f"{size}-{page.lower()}.png")
+    print(f"     the screen is {ImageGrab.grab().size}, the last picture {edges}")
+    subprocess.run([str(program), "--quit"])
+
+
+SAMPLES = (
+    ("winword.exe", "The meeting moved to Thursday at 2:30 p.m., so there is time for lunch."),
+    ("discord.exe", "see you tmrw, bring the blue one"),
+    ("outlook.exe", "Hi Kathryn,\n\nThanks for the photos. Could you send the last two again?"),
+    ("notepad.exe", "- milk\n- eggs\n- 3 lemons"),
+)
+fields_of_window = Fields()
+
 get_model()
 failed = False
-for part in (dictate, password_box, windows):
+for part in (dictate, password_box, windows, pages):
     try:
         part()
     except Exception:  # the other parts can still be looked at
