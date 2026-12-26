@@ -33,5 +33,5 @@ Needs JDK 21 and the Android SDK. In the folder `android`:
 ## The writing rules
 
 They exist twice, in Python (`windows/bawk/rules`, `windows/bawk/style`) and in Kotlin
-(`android/core`). Change both. `cleanup-cases.json` is the same file on both sides and keeps them
-equal. The main rule: when it is not clear what was meant, leave the words alone.
+(`android/core`). Change both. `cleanup-cases.json` and `restart-cases.json` are the same on both
+sides and keep them equal. The main rule: when it is not clear what was meant, leave the words alone.

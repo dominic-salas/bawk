@@ -1,0 +1,158 @@
+{
+ "changed": [
+  {
+   "said": "It's not, it doesn't work.",
+   "meant": "It doesn't work."
+  },
+  {
+   "said": "It's not. It doesn't work.",
+   "meant": "It doesn't work."
+  },
+  {
+   "said": "It's not... it doesn't work.",
+   "meant": "It doesn't work."
+  },
+  {
+   "said": "That's not, it doesn't look right.",
+   "meant": "It doesn't look right."
+  },
+  {
+   "said": "I can't. I couldn't find it.",
+   "meant": "I couldn't find it."
+  },
+  {
+   "said": "I'm not, I don't like it.",
+   "meant": "I don't like it."
+  },
+  {
+   "said": "The door isn't, the door wasn't locked.",
+   "meant": "The door wasn't locked."
+  },
+  {
+   "said": "I was, I am going to the store.",
+   "meant": "I am going to the store."
+  },
+  {
+   "said": "We should, we could leave at 6.",
+   "meant": "We could leave at 6."
+  },
+  {
+   "said": "So that would, so that should fix it.",
+   "meant": "So that should fix it."
+  },
+  {
+   "said": "So that would, that should fix it.",
+   "meant": "So that should fix it."
+  },
+  {
+   "said": "So basically it's not, it doesn't start.",
+   "meant": "So basically it doesn't start."
+  },
+  {
+   "said": "I think it's not. It doesn't start.",
+   "meant": "I think it doesn't start."
+  },
+  {
+   "said": "I went home. And it was, it is still raining.",
+   "meant": "I went home. And it is still raining."
+  },
+  {
+   "said": "I'm going to, I'm trying to fix it.",
+   "meant": "I'm trying to fix it."
+  },
+  {
+   "said": "I can, I could do it on Friday.",
+   "meant": "I could do it on Friday."
+  },
+  {
+   "said": "Can you, could you send me the file?",
+   "meant": "Could you send me the file?"
+  },
+  {
+   "said": "Do you? Did you see the game?",
+   "meant": "Did you see the game?"
+  },
+  {
+   "said": "It's, it was too slow.",
+   "meant": "It was too slow."
+  },
+  {
+   "said": "I'm, we're leaving now.",
+   "meant": "We're leaving now."
+  },
+  {
+   "said": "There's a, there are two problems.",
+   "meant": "There are two problems."
+  },
+  {
+   "said": "There's a there are two problems.",
+   "meant": "There are two problems."
+  },
+  {
+   "said": "Let me, let's try that again.",
+   "meant": "Let's try that again."
+  },
+  {
+   "said": "If you, when you get home, call me.",
+   "meant": "When you get home, call me."
+  },
+  {
+   "said": "And then we, and then they left.",
+   "meant": "And then they left."
+  },
+  {
+   "said": "It's not, I mean, it doesn't matter.",
+   "meant": "It doesn't matter."
+  },
+  {
+   "said": "It's, it was, it is fine.",
+   "meant": "It is fine."
+  }
+ ],
+ "kept": [
+  "It's not cheap, it doesn't last.",
+  "It's not that, it's the price.",
+  "It's not. It doesn't.",
+  "Is it good? It's not. It doesn't last.",
+  "No, it's not, it doesn't last.",
+  "He said it's not, it doesn't last.",
+  "I'm not. I don't like it.",
+  "I didn't. I haven't seen it.",
+  "I don't, he does.",
+  "You can't, we can.",
+  "I can't, I can only do Friday.",
+  "I was, and I am still tired.",
+  "I was, I am, and I always will be.",
+  "I was, I am and I will be there.",
+  "I am. I was just tired.",
+  "I do. I have a car.",
+  "I did, I really did.",
+  "Yeah, it is, it was great.",
+  "It is, it's great.",
+  "If it was, it was my fault.",
+  "Whatever it is, it was cheap.",
+  "He said he is, he was right.",
+  "If I could, I would go.",
+  "As far as I can, I will help.",
+  "You can, you just have to ask.",
+  "I don't want to, I have to work.",
+  "I want to. I have to work though.",
+  "I have to, I want to help them.",
+  "I can, I will win this.",
+  "You can, you should try it.",
+  "It's not, it can't be that late.",
+  "It's the I have a dream speech.",
+  "So that, when you land, the camera is on.",
+  "And I, if I'm honest, forgot.",
+  "She is, I think, the best one.",
+  "It's, I'm afraid, too late.",
+  "We could, if you want, leave early.",
+  "I think, I hope, it works.",
+  "I came, I saw, I left.",
+  "It's fast, it's small, it's cheap.",
+  "You're not coming, are you? Were you sick?",
+  "Do you? I do.",
+  "I can, I will, I must.",
+  "That is, it is what it is."
+ ]
+}

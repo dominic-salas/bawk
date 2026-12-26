@@ -4,9 +4,11 @@ What was said is read again and again as it grows, which also gives the words fo
 read that starts in a short silence holds every word so far, and is the answer if nothing more is
 said. Sentences that are over are not read again, so no read gets long."""
 
+import re
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
+from itertools import pairwise
 
 import numpy as np
 
@@ -20,8 +22,8 @@ _EVERY = RATE * 2 // 5  # new sound that is worth another read while someone is 
 _LEAST = RATE // 5  # the model can do nothing with less
 _AFTER = 1.5  # seconds of speech after a sentence that show that it was over
 _GAP = 0.24  # seconds between the end of a sentence and the next word, or it was "3.5"
-_LATE = 0.24  # seconds; the model tells a word up to this long after it began
 _LONG, _TOO_LONG = 12.0, 20.0  # seconds; then any pause will do, and then any word
+_EARLY = 0.32  # seconds that a word may have begun before the model reports it
 
 Read = Callable[[Samples, Stop], Heard]
 
@@ -53,6 +55,29 @@ def over(heard: Heard, seconds: float) -> Cut | None:
     return None
 
 
+def _words(heard: Heard) -> tuple[list[str], list[int]]:
+    """The bare words, and the pieces they begin with."""
+    begins = [n for n, (piece, _) in enumerate(heard) if piece.startswith("▁")] + [len(heard)]
+    words = [text_of(heard[a:b]) for a, b in pairwise(begins)]
+    return [re.sub(r"[^\w']", "", word).lower() for word in words], begins
+
+
+def mended(heard: Heard, before: Heard, last: str) -> Heard:
+    """A read that starts at a cut can miss the first words there, or hear the `last` word before
+    it again. `before` is what was heard from there on when the sound was still whole."""
+    (now, begins), (then, began) = _words(heard), _words(before)
+    if len(now) < 2 or now[:2] == then[:2]:
+        return heard
+    for missed in (1, 2, 3):
+        if both := then[missed : missed + 2]:
+            count = len(both)
+            if now[:count] == both:
+                return before[: began[missed + count]] + heard[begins[count] :]
+    if last.endswith(now[0]) and len(now) > 2 and now[1:3] == then[:2]:  # or the end of it
+        return before[: began[2]] + heard[begins[3] :]
+    return heard
+
+
 def going_on(part: str) -> str:
     """The model starts everything with a capital, also the second half of a sentence."""
     first = part.split(" ", 1)[0].strip(".,!?")
@@ -76,6 +101,8 @@ class Follower:
         self._parts: list[str] = []
         self._goes_on = False  # the last part ended in the middle of a sentence
         self._heard: Heard = []  # in the last read
+        self._first: Heard = []  # what was heard after the last cut, before it was made
+        self._last = ""  # the word before that cut
         self._reading: Stop | None = None
         self._reads_to = 0  # of the last read, or the one that is going on
         self._whole = True  # that one began in a silence, so no word was cut in two
@@ -175,6 +202,8 @@ class Follower:
                 self._unread += _A_WORD  # it still has to be read
             return
         with self._changed:
+            if self._parts:
+                heard = mended(heard, self._first, self._last)
             self._reading, self._heard, self._stopped = None, heard, False
             if not self._ended and (cut := over(heard, sound.size / RATE)):
                 self._put_away(cut)
@@ -184,12 +213,12 @@ class Follower:
 
     def _put_away(self, cut: Cut) -> None:
         self._parts.append(self._part(self._heard[: cut.pieces]))
+        self._last = (_words(self._heard[: cut.pieces])[0] or [""])[-1]
         self._goes_on = text_of(self._heard[cut.pieces :])[:1].islower()
-        # Not in the first sound of the next word, or that word would be lost.
-        end_of_quiet = min(cut.before, max(cut.after + 0.1, cut.before - _LATE))
-        start, end = int(cut.after * RATE), int(end_of_quiet * RATE)
-        at = start + _quietest(self._sound[start:end])
+        start, end = int(cut.after * RATE), int((cut.before - _EARLY) * RATE)
+        at = start + _quietest(self._sound[start : max(start, end)])
         self._heard = [(piece, when - at / RATE) for piece, when in self._heard[cut.pieces :]]
+        self._first = self._heard
         self._sound = self._sound[at:]
         self._spoken, self._reads_to = self._spoken - at, self._reads_to - at
 

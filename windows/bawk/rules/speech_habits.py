@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import re
 
+from bawk.rules.restarts import drop_restarts
+
 # "ER", "UM" and "HMM" in capitals are names, "err" is a verb, and "uh oh" and "uh huh" are answers.
 _FILLERS = re.compile(
     r"(?<![\w'-])(?:u+h+m*|u+m+|e+rm*|h+m+|ah+m)(?![\w'-])(?!,?\s+(?:oh|huh)\b)", re.IGNORECASE
@@ -270,7 +272,7 @@ def apply_same_kind_corrections(text: str) -> str:
 
 def clean(text: str) -> str:
     text = remove_fillers(text)
-    text = apply_scratch_that(text)
+    text = drop_restarts(apply_scratch_that(text))
     text = remove_repeats(text)
     text = apply_same_kind_corrections(text)
     return capitalize_sentences(_tidy(text))

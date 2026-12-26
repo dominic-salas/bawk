@@ -24,7 +24,8 @@ downloads the speech model once (501 MB, about 650 MB on disk). After that it wo
 - **Keeps up with you.** On Windows Bawk reads along while you talk. The words appear in a small
   see-through bar as you say them, and the text is typed right after you stop. On a 4-core PC with
   a computer voice, a 10-second dictation was typed within half a second of the last tap.
-- **Cleans up what you say.** It drops "um" and repeated words, understands "at two, no, three",
+- **Cleans up what you say.** It drops "um" and repeated words, understands "at two, no, three"
+  and "it's not, it doesn't work",
   and writes numbers, times, prices and spoken lists the usual way.
 - **Writes for the place.** Full sentences in email, lighter ones in chats. You pick the style for
   chats, work, email and everything else, and can set single programs apart (Windows) or single

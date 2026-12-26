@@ -1,5 +1,7 @@
 package app.bawk.voice.core
 
+import app.bawk.voice.core.rules.Restarts
+import app.bawk.voice.core.rules.SpeechHabits
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -24,6 +26,28 @@ class CleanupTest {
             if (written == case.written) "" else "\nsaid  $case\nwrote $written"
         }.toList().filter { it.isNotEmpty() }
         assertEquals(emptyList(), wrong.take(8), "${wrong.size} of ${all.cases.size} differ")
+    }
+
+    @Serializable
+    private data class Restart(val said: String, val meant: String)
+
+    @Serializable
+    private data class RestartCases(val changed: List<Restart>, val kept: List<String>)
+
+    @Test fun `a phrase that was begun again is written once`() {
+        val cases = json.decodeFromString<RestartCases>(javaClass.getResource("/restart-cases.json")!!.readText())
+        // What stays may be meant.
+        for ((said, meant) in cases.changed + cases.kept.map { Restart(it, it) }) {
+            assertEquals(meant, Restarts.drop(said))
+            assertEquals(meant, SpeechHabits.clean(said))
+        }
+    }
+
+    @Test fun `a long text takes no time`() {
+        val start = System.nanoTime()
+        assertEquals("It was fine.", Restarts.drop("It's, ".repeat(3000) + "it was fine."))
+        Restarts.drop("it's not that, I think it was and ".repeat(500))
+        assertTrue(System.nanoTime() - start < 2_000_000_000)
     }
 
     @Test fun `snippet text is never changed`() {

@@ -99,7 +99,7 @@ internal object SpeechHabits {
 
     fun clean(said: String): String {
         var text = removeFillers(said)
-        text = applyScratchThat(text)
+        text = Restarts.drop(applyScratchThat(text))
         text = removeRepeats(text)
         text = applySameKindCorrections(text)
         return capitalizeSentences(tidy(text))

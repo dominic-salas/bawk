@@ -3,9 +3,10 @@ import time
 from collections.abc import Callable
 
 import numpy as np
+import pytest
 
-from bawk.follow import Cut, Follower, going_on, over
-from bawk.parakeet import Heard, Stop, Stopped
+from bawk.follow import Cut, Follower, going_on, mended, over
+from bawk.parakeet import Heard, Stop, Stopped, text_of
 from bawk.sound import RATE, Samples
 
 _BLOCK = RATE // 20
@@ -197,11 +198,43 @@ def test_a_long_read_is_not_stopped_by_every_pause() -> None:
     follower.finish()
 
 
-def test_the_cut_is_never_right_before_the_next_word_is_told() -> None:
+@pytest.mark.parametrize(
+    ("before", "last", "now", "text"),
+    [
+        ("it is longer now", "week", "Is longer now.", "it is longer now."),  # missed one
+        ("and it is longer", "week", "Is longer now.", "and it is longer now."),  # and two
+        ("surgeon that will be", "the", "The surgeon that was", "surgeon that was"),  # once more
+        ("and then we", "walking", "Ing and then we left", "and then we left"),
+        ("Then stop", "week", "Stop now please", "Then stop now please"),
+        ("sales went up", "week", "Sales went down", "Sales went down"),
+        ("sales went up", "week", "Costs went up", "Costs went up"),  # heard differently now
+        ("no no it is", "week", "No it is fine", "no no it is fine"),
+        ("went up", "week", "Up", "Up"),
+        ("", "", "Hello there you", "Hello there you"),
+    ],
+)
+def test_a_word_that_was_cut_is_put_back(before: str, last: str, now: str, text: str) -> None:
+    pieces = [heard(each, *map(float, range(len(each.split())))) for each in (now, before)]
+    assert text_of(mended(*pieces, last)) == text
+
+
+def test_the_first_word_after_a_cut_is_not_lost() -> None:
+    answers = [heard("Hi there. it is longer now", 0, 0.5, 1.2, 1.5, 1.8, 2.1)]
+
+    def read(samples: Samples, stop: Stop) -> Heard:
+        return answers.pop() if answers else heard("Is longer now", 0.2, 0.5, 0.8)
+
+    follower = Follower(read, lambda text: None)
+    follower.add(np.concatenate([sound(4), sound(0.2, loud=False)]))
+    soon(lambda: follower._parts)
+    follower.add(sound(0.3))
+    assert follower.finish() == "Hi there. it is longer now"
+
+
+def test_a_cut_keeps_clear_of_the_next_word() -> None:
     follower, _ = follow(Model())
-    follower._heard = [("▁over.", 1.0), ("▁next", 1.5)]
-    follower._sound = np.concatenate([sound(1.3), sound(0.1, loud=False), sound(1)])
-    whole = follower._sound.size
-    follower._put_away(Cut(1, 1.0, 1.5))
-    assert (whole - follower._sound.size) / RATE <= 1.5 - 0.24
+    follower._heard = heard("one two", 0.5, 1.5)
+    follower._sound = np.concatenate([sound(1), sound(0.3, loud=False), sound(3)])
+    follower._put_away(Cut(1, 0.5, 1.5))
+    assert 4.3 - follower._sound.size / RATE < 1.2
     follower.drop()
