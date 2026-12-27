@@ -5,6 +5,7 @@ The full texts are in [licenses](licenses) and in the app under Help, Licences.
 | Part | Used on | Licence |
 | --- | --- | --- |
 | Parakeet Unified EN 0.6B by NVIDIA (downloaded, not included) | both | NVIDIA Open Model License |
+| [FastConformer-Hybrid medium streaming (en)](https://huggingface.co/nvidia/stt_en_fastconformer_hybrid_medium_streaming_80ms_pc) by NVIDIA, [converted and made smaller](licenses/live-preview.txt) | Android | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | sherpa-onnx | Android | Apache 2.0 |
 | ONNX Runtime | both | MIT |
 | Doto, Martian Mono, Sofia Sans, Sofia Sans Condensed | both | SIL Open Font License 1.1 |

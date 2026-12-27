@@ -23,6 +23,7 @@ BOTH = [
 ]
 ONLY = {
     "android": [
+        ("The speech model that shows words while you talk", "live-preview.txt"),
         ("sherpa-onnx, kaldi-native-fbank, kaldi-decoder and OpenFst", "sherpa-onnx.txt"),
         (
             "AndroidX, Jetpack Compose, Kotlin, kotlinx.coroutines, OkHttp and Okio,"

@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.SystemClock
 import app.bawk.voice.audio.Recorder
@@ -22,10 +23,12 @@ import app.bawk.voice.core.Written
 import app.bawk.voice.core.explain
 import app.bawk.voice.core.style.ShortForms
 import app.bawk.voice.data.Store
+import app.bawk.voice.preview
 import app.bawk.voice.report
 import app.bawk.voice.speech.DictationException
 import app.bawk.voice.speech.LiveSpeech
 import app.bawk.voice.speech.Order
+import app.bawk.voice.speech.Preview
 import app.bawk.voice.speechModel
 import app.bawk.voice.writer
 import kotlinx.coroutines.CancellationException
@@ -58,6 +61,8 @@ class Dictation(
     private val learner: Learner,
     private val onState: (DictationState) -> Unit,
     private val onLevel: (Float) -> Unit,
+    /** All words heard so far, or nothing when there is no preview. */
+    private val onWords: (String) -> Unit,
 ) {
     /** Holds pieces recorded before the writer is ready, then passes them on in order. */
     private class Outbox(private val stream: Deferred<LiveSpeech>) {
@@ -82,6 +87,7 @@ class Dictation(
         val stream: Deferred<LiveSpeech>,
         val outbox: Outbox,
         val limit: Job,
+        val preview: Preview.Live?,
     ) {
         val entry get() = HistoryEntry(
             id = id, app = packageName, text = "", recording = "$id.pcm", style = tone.style, category = tone.category,
@@ -132,9 +138,17 @@ class Dictation(
         val outbox = Outbox(stream)
         // Holding the bubble already says when to stop.
         val pause = PauseWatch().takeIf { settings.stopInChats && !held && tone.category == Category.PERSONAL }
+        val preview = if (settings.showWords && !isGame(app)) {
+            context.preview.begin { words -> scope.launch { if (active?.id == id) onWords(words) } }
+        } else {
+            null
+        }
         val recorder = Recorder(
             file = store.recordingFile("$id.pcm"),
-            onAudio = outbox::send,
+            onAudio = { audio ->
+                outbox.send(audio)
+                preview?.add(audio)
+            },
             onLevel = { level ->
                 onLevel(level)
                 if (pause?.hear(level) == true && !keyDown) scope.launch { if (active?.id == id) finish() }
@@ -142,6 +156,7 @@ class Dictation(
             onBroken = { scope.launch { finish() } },
         )
         if (!recorder.start()) {
+            preview?.stop()
             order.cancel()
             scope.launch { runCatching { stream.await().cancel() } }
             store.recordingFile("$id.pcm").delete()
@@ -152,8 +167,14 @@ class Dictation(
             delay(LIMIT_MS)
             finish()
         }
-        active = Active(id, app, tone, recorder, order, stream, outbox, limit)
+        active = Active(id, app, tone, recorder, order, stream, outbox, limit, preview)
         state = DictationState.Recording(SystemClock.elapsedRealtime(), held)
+    }
+
+    private fun isGame(app: String): Boolean = try {
+        context.packageManager.getApplicationInfo(app, 0).category == ApplicationInfo.CATEGORY_GAME
+    } catch (_: PackageManager.NameNotFoundException) {
+        false
     }
 
     fun cancel() {
@@ -219,6 +240,7 @@ class Dictation(
 
     private fun take(): Active? = active?.also {
         it.limit.cancel()
+        it.preview?.stop()
         active = null
     }
 

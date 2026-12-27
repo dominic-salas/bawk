@@ -1,9 +1,11 @@
 package app.bawk.voice
 
+import android.app.ActivityManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.SystemClock
 import android.view.View
+import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import app.bawk.voice.core.AppRule
@@ -14,10 +16,13 @@ import app.bawk.voice.core.Suggestion
 import app.bawk.voice.core.Term
 import app.bawk.voice.service.BubbleView
 import app.bawk.voice.service.DictationState
+import app.bawk.voice.service.PreviewView
 import app.bawk.voice.ui.BawkTheme
 import app.bawk.voice.ui.Main
 import app.bawk.voice.ui.Tab
 import java.io.File
+import java.time.Duration
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,7 +51,10 @@ class PicturesTest {
     }
 
     private fun screens(suffix: String) {
-        val store = RuntimeEnvironment.getApplication().store
+        val context = RuntimeEnvironment.getApplication()
+        val memory = ActivityManager.MemoryInfo().apply { totalMem = 8_000_000_000 }
+        shadowOf(context.getSystemService(ActivityManager::class.java)).setMemoryInfo(memory)
+        val store = context.store
         store.change {
             it.withTerm(Term("Kathryn", listOf("Catherine"))).withSnippet(Snippet("my home address", "12 Example St\nSpringfield"))
                 .suggest(listOf(Suggestion("pod press", "PodPress")))
@@ -96,5 +104,32 @@ class PicturesTest {
             assertTrue("$name is wider than the phone", view.wantedWidth < phone)
             save("bubble-$name", view, view.wantedWidth, view.wantedHeight)
         }
+    }
+
+    @Test fun `the preview shows the last two lines of what was said`() {
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        val view = PreviewView(activity)
+        val width = view.wantedWidth(view.resources.displayMetrics.widthPixels)
+        activity.setContentView(view, ViewGroup.LayoutParams(width, view.wantedHeight))
+        fun wait(millis: Long) = shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(millis))
+        wait(100)
+        val said = "I just got off the phone with the landlord and he said the heating should be fixed by Thursday, but honestly I don't believe him."
+        view.show("I just got")
+        assertEquals("one word at a time", "I", view.visible.trim())
+        wait(3000)
+        assertEquals("I just got", view.visible)
+        save("preview-start", view, width, view.wantedHeight)
+        val lines = mutableSetOf<String>()
+        for (end in said.indices.filter { said[it] == ' ' && it > 10 } + said.length) {
+            view.show(said.substring(0, end))
+            wait(1000)
+            assertTrue("${view.visible} ends ${said.substring(0, end)}", said.substring(0, end).endsWith(view.visible) && view.visible.isNotEmpty())
+            lines += view.visible.take(8)
+        }
+        assertTrue("lines leave whole: $lines", lines.size in 2..5)
+        save("preview-end", view, width, view.wantedHeight)
+        view.show("Something else")
+        wait(1000)
+        assertEquals("Something else", view.visible)
     }
 }

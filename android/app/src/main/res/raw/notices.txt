@@ -716,6 +716,21 @@ Sofia Sans Condensed, a font
 The same text as for: Sofia Sans, a font
 
 
+The speech model that shows words while you talk
+================================================
+
+The words that Android shows while someone talks come from the speech model
+"stt_en_fastconformer_hybrid_medium_streaming_80ms_pc" by NVIDIA:
+https://huggingface.co/nvidia/stt_en_fastconformer_hybrid_medium_streaming_80ms_pc
+
+It is under the Creative Commons Attribution 4.0 International licence (CC BY 4.0), which also
+says that it comes without warranties: https://creativecommons.org/licenses/by/4.0/
+
+It was changed for Bawk: converted to ONNX, without its CTC half, and its weights made smaller
+(8 bits). android/convert-preview-model.py in Bawk's source does that. NVIDIA has nothing to do
+with Bawk and does not endorse it.
+
+
 sherpa-onnx, kaldi-native-fbank, kaldi-decoder and OpenFst
 ==========================================================
 

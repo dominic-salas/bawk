@@ -57,6 +57,7 @@ class BawkService : AccessibilityService() {
         bubble = Bubble(
             service = this,
             store = store,
+            textBox = { fields.place() },
             actions = object : BubbleActions {
                 override fun start(held: Boolean) = dictation.start(held)
                 override fun finish() = dictation.finish()
@@ -72,6 +73,7 @@ class BawkService : AccessibilityService() {
             context = this, scope = scope, store = store, fields = fields,
             inserter = Inserter(fields), learner = learner,
             onState = ::onDictationState, onLevel = { level -> scope.launch { bubble.level(level) } },
+            onWords = { words -> bubble.words(words) },
         )
         current.value = this
         scope.launch { store.settings.collect {

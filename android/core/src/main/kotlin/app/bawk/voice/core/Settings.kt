@@ -62,6 +62,8 @@ data class Settings(
     val learnFromFixes: Boolean = true,
     val keepHistory: Boolean = true,
     val bubbleOn: Boolean = true,
+    /** Shows what was heard so far next to the bubble. */
+    val showWords: Boolean = true,
     val bubbleScale: Float = 1f,
     val bubbleOpacity: Float = 0.7f,
     val bubbleX: Float = 1f,

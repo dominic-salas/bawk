@@ -17,6 +17,7 @@ import app.bawk.voice.core.Settings
 import app.bawk.voice.core.json
 import app.bawk.voice.core.style.Spelling
 import app.bawk.voice.data.Store
+import app.bawk.voice.speech.PreviewModel
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -64,6 +65,11 @@ fun SettingsScreen(store: Store) {
         item {
             Card {
                 Words("Bubble", style = Type.heading, color = palette.heading)
+                if (PreviewModel.isFor(context)) {
+                    Switch("Show words while I talk", "A quick first look at what was heard. The text that is typed is more exact", settings.showWords) { on ->
+                        store.change { it.copy(showWords = on) }
+                    }
+                }
                 Slider("Size", settings.bubbleScale, 0.8f..1.5f) { value -> store.change { it.copy(bubbleScale = value) } }
                 Slider("Opacity when idle", settings.bubbleOpacity, 0.25f..1f) { value -> store.change { it.copy(bubbleOpacity = value) } }
             }

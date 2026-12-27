@@ -40,6 +40,8 @@ android {
             signingConfig = signingConfigs.findByName("release")
         }
     }
+    // The preview's model is read straight from the app file.
+    androidResources { noCompress += "onnx" }
     // The speech engine's Java part needs only its own library and the runtime.
     packaging { jniLibs.excludes += listOf("**/libsherpa-onnx-c-api.so", "**/libsherpa-onnx-cxx-api.so") }
     lint { warningsAsErrors = false; abortOnError = true }
@@ -51,6 +53,8 @@ android {
 
 kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }
 
+check(file("src/main/assets/preview/encoder.onnx").exists()) { "Run ./get-speech-engine.sh first" }
+
 dependencies {
     implementation(project(":core"))
     implementation(platform(libs.compose.bom))
@@ -60,7 +64,7 @@ dependencies {
     implementation(libs.coroutines.android)
     implementation(libs.okhttp)
     implementation(libs.commons.compress)
-    implementation(files("libs/sherpa-onnx.aar")) // From ./get-speech-engine.sh
+    implementation(files("libs/sherpa-onnx.aar")) // From ./get-speech-engine.sh, like the preview's model
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.okhttp.mockwebserver)

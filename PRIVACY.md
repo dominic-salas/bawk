@@ -9,7 +9,10 @@ you test it in Bawk's window. The sound is turned into text on your device.
   while you are still talking, and shows the words so far in its bar. They are not saved or logged,
   and Bawk asks Windows to leave the bar out of screenshots and shared screens. You can switch the
   words off in Settings.
-- On Android it is also written to a private file of the app while you talk, so that a mistake in
+- On Android, phones with 8 GB of memory or more also show the words so far next to the bubble. They
+  are not saved or logged, and like anything on the screen they appear in a screenshot. You can
+  switch them off in Settings.
+- On Android the sound is also written to a private file of the app while you talk, so that a mistake in
   writing it out doesn't cost you your words. The file is deleted as soon as the text is there. If a
   dictation fails, its recording stays in the history so that you can try again, until you do or
   delete it. With the history switched off it is deleted when the Retry button goes away.

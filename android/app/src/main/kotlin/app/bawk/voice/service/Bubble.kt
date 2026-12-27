@@ -2,6 +2,7 @@ package app.bawk.voice.service
 
 import android.accessibilityservice.AccessibilityService
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.view.Gravity
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams
@@ -24,10 +25,15 @@ interface BubbleActions {
 class Bubble(
     private val service: AccessibilityService,
     private val store: Store,
+    private val textBox: () -> Rect?,
     private val actions: BubbleActions,
 ) : BubbleView.Host {
     private val windows = service.getSystemService(WindowManager::class.java)
     private val view = BubbleView(service, this)
+    private val preview = PreviewView(service)
+    private val previewLayout = overlay().apply { flags = flags or LayoutParams.FLAG_NOT_TOUCHABLE }
+    private var previewing = false
+    private var keepOff: Rect? = null
     private val snoozeTarget = SnoozeTarget(service)
     private val layout = overlay()
     private val snoozeLayout = overlay().apply { flags = flags or LayoutParams.FLAG_NOT_TOUCHABLE }
@@ -63,14 +69,48 @@ class Bubble(
             windows.addView(view, layout)
         } else {
             endDrag()
+            words("")
             windows.removeViewImmediate(view)
         }
     }
 
     fun render(state: DictationState) {
         view.render(state)
+        if (state !is DictationState.Recording) words("")
         if (state != DictationState.Idle) show(true)
         settle()
+    }
+
+    /** Shows what was heard so far, next to the bubble. An empty text takes it away. */
+    fun words(text: String) {
+        if (text.isEmpty() || !shown) {
+            if (previewing) windows.removeViewImmediate(preview)
+            previewing = false
+            return
+        }
+        if (!previewing) {
+            previewing = true
+            keepOff = textBox()
+            besideBubble()
+            windows.addView(preview, previewLayout)
+        }
+        preview.show(text)
+    }
+
+    /** Above the bubble or under it, wherever less of the text field is covered. */
+    private fun besideBubble() {
+        val area = windows.currentWindowMetrics.bounds
+        previewLayout.width = preview.wantedWidth(area.width() - 2 * view.edge)
+        previewLayout.height = preview.wantedHeight
+        val roomX = area.width() - previewLayout.width
+        previewLayout.x = (layout.x + (layout.width - previewLayout.width) / 2).coerceIn(minOf(view.edge, roomX), maxOf(view.edge, roomX - view.edge))
+        previewLayout.y = freeTop(
+            above = layout.y - previewLayout.height - view.edge,
+            below = layout.y + layout.height + view.edge,
+            height = previewLayout.height,
+            room = view.edge * 4..(keyboardTop ?: area.height()),
+            field = keepOff?.let { it.top..it.bottom },
+        )
     }
 
     fun level(value: Float) = view.level(value)
@@ -83,6 +123,10 @@ class Bubble(
         if (!shown) return
         position()
         windows.updateViewLayout(view, layout)
+        if (previewing) {
+            besideBubble()
+            windows.updateViewLayout(preview, previewLayout)
+        }
     }
 
     private fun position() {
@@ -144,4 +188,11 @@ class Bubble(
         dragging = false
         windows.removeViewImmediate(snoozeTarget)
     }
+}
+
+/** The better of two places for something [height] tall, inside [room]. [above] wins when both are as good. */
+internal fun freeTop(above: Int, below: Int, height: Int, room: IntRange, field: IntRange?): Int {
+    fun covered(top: Int) = if (field == null) 0 else (minOf(top + height, field.last) - maxOf(top, field.first)).coerceAtLeast(0)
+    return listOf(above, below).filter { it >= room.first && it + height <= room.last }.minByOrNull(::covered)
+        ?: if (above >= room.first) above else below
 }

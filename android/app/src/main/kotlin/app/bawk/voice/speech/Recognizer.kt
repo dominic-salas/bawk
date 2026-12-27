@@ -30,7 +30,8 @@ class ModelRecognizer(private val context: Context, private val model: SpeechMod
     // One dictation part at a time, always on the same thread, so the engine is never closed while in use.
     private val thread = Executors.newSingleThreadExecutor { Thread(it, "speech") }.asCoroutineDispatcher()
     private val scope = CoroutineScope(SupervisorJob() + thread)
-    private var engine: OfflineRecognizer? = null
+    @Volatile private var engine: OfflineRecognizer? = null
+    val loaded: Boolean get() = engine != null
     private var idle: Job? = null
 
     override fun warmUp() {
@@ -97,9 +98,9 @@ class ModelRecognizer(private val context: Context, private val model: SpeechMod
         engine = null
     }
 
-    private companion object {
-        const val THREADS = 4
-        const val KEEP_MS = 10 * 60_000L
+    companion object {
+        private const val THREADS = 4
+        private const val KEEP_MS = 10 * 60_000L
         const val NEEDED_BYTES = 1_300_000_000L
     }
 }

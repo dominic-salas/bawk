@@ -34,6 +34,9 @@ class Fields(private val service: AccessibilityService) : Boxes {
         return Field(packageName, secret)
     }
 
+    /** Where the active field is on the screen. */
+    fun place(): Rect? = focusedNode()?.takeIf { it.isEditable }?.let { node -> Rect().also(node::getBoundsInScreen) }
+
     // The way in is taken first and the field is checked after it: Android cuts the old way off when the cursor moves.
     override fun box(packageName: String): Box? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return plainBox(packageName)

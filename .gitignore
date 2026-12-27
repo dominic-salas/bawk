@@ -10,6 +10,7 @@ build/
 dist/
 local.properties
 android/app/libs/
+android/app/src/main/assets/preview/
 windows/bawk/data/notices.txt
 *.keystore
 *.jks
