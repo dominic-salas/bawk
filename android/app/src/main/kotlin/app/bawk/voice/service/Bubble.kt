@@ -31,7 +31,10 @@ class Bubble(
     private val windows = service.getSystemService(WindowManager::class.java)
     private val view = BubbleView(service, this)
     private val preview = PreviewView(service)
-    private val previewLayout = overlay().apply { flags = flags or LayoutParams.FLAG_NOT_TOUCHABLE }
+    private val previewLayout = overlay().apply {
+        flags = flags or LayoutParams.FLAG_NOT_TOUCHABLE
+        title = "Bawk words"
+    }
     private var previewing = false
     private var keepOff: Rect? = null
     private val snoozeTarget = SnoozeTarget(service)

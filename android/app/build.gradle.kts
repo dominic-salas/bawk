@@ -11,8 +11,8 @@ android {
         applicationId = "app.bawk.voice"
         minSdk = 30
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
         // Use -Pabi=x86_64 to run on an emulator.
         ndk { abiFilters += (findProperty("abi") as String?) ?: "arm64-v8a" }
     }

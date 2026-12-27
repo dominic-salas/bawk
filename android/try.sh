@@ -32,7 +32,7 @@ export ANDROID_AVD_HOME=$work/avd
 mkdir -p "$ANDROID_AVD_HOME"
 echo no | "$tools/avdmanager" create avd --name tryout --package "$image" --device pixel_6
 "$sdk/emulator/emulator" -avd tryout -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect \
-  -memory 6144 -cores 4 -partition-size 8192 -grpc 8554 > "$out/emulator.txt" 2>&1 &
+  -memory 8192 -cores 4 -partition-size 8192 -grpc 8554 > "$out/emulator.txt" 2>&1 &
 jobs+=($!)
 adb=$sdk/platform-tools/adb
 timeout 600 "$adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'

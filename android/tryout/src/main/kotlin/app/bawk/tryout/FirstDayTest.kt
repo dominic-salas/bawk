@@ -55,6 +55,8 @@ class FirstDayTest {
         picture("1-first-start")
 
         find(By.text("Allow")).click()
+        find(By.text("While using the app"))
+        settle()
         find(By.text("While using the app")).click()
         if (Build.VERSION.SDK_INT >= 33) find(By.text("Allow").pkg(Pattern.compile(".*permissioncontroller"))).click()
 
@@ -184,6 +186,7 @@ class FirstDayTest {
         val pill = find(By.descStartsWith("Listening"))
         Thread.sleep(LISTEN)
         picture("$name-listening")
+        assertTrue("The words don't show while someone talks", "Bawk words" in shell("dumpsys window windows"))
         val area = pill.visibleBounds
         device.click(area.right - area.height() / 2, area.centerY())
         Log.i(TAG, "Microphone: " + shell("dumpsys audio").lines().filter { "silenced" in it || "source client" in it }.takeLast(4))

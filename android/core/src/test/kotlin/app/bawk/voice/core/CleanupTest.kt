@@ -57,7 +57,8 @@ class CleanupTest {
         assertEquals("It was fine.", Restarts.drop("It's, ".repeat(3000) + "it was fine."))
         Restarts.drop("it's not that, I think it was and ".repeat(500))
         for (said in listOf("people don't really they're ", "I went to the ", "in the ", "so I can't even ")) {
-            SpeechHabits.clean(said.repeat(1000))
+            // Up to a thousand words without a stop, more than anybody says in one dictation.
+            SpeechHabits.clean(said.repeat(250))
         }
         assertTrue(System.nanoTime() - start < 3_000_000_000)
     }

@@ -23,7 +23,8 @@ downloads the speech model once (501 MB, about 650 MB on disk). After that it wo
   Bawk keeps it: on Windows it types it the next time you start it, on Android it copies it.
 - **Keeps up with you.** On Windows Bawk reads along while you talk. The words appear in a small
   see-through bar as you say them, and the text is typed right after you stop. On a 4-core PC with
-  a computer voice, a 14-second dictation was typed 0.3 to 0.6 seconds after the last tap.
+  a computer voice, a 14-second dictation was typed 0.3 to 0.6 seconds after the last tap. Android
+  phones with 8 GB of memory or more show the words next to the bubble.
 - **Cleans up what you say.** It drops "um" and repeated words, understands "at two, no, three"
   and "it's not, it doesn't work", and writes numbers, times, prices and spoken lists the usual
   way.
@@ -111,7 +112,8 @@ NVIDIA's Parakeet Unified speech model (0.6B, English) runs on the processor: on
 Windows through [ONNX Runtime](https://onnxruntime.ai), on Android through
 [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). Fixed rules then turn what was heard into what
 you would have typed: `windows/bawk/rules` and `windows/bawk/style` on Windows, `android/core` on
-Android. Both are checked with the same 2,000 examples. How to build it is in
+Android. The words that Android shows while you talk come from a second, much smaller NVIDIA model, so
+they can differ from what is typed. The rules on both sides are checked with the same 2,000 examples. How to build it is in
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence

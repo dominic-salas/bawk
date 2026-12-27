@@ -26,7 +26,7 @@ class WritingTest {
     }
 
     // Only the rules, as the tests of :core call them.
-    private val tidy = Cleanup::class.java.declaredMethods.single { it.name.startsWith("tidy$") && !it.name.endsWith("default") }
+    private val tidy = Cleanup::class.java.declaredMethods.single { it.name.startsWith("tidy$") && it.parameterCount == 7 }
 
     @Test
     fun everyCaseIsWrittenAsExpected() {
