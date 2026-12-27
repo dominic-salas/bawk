@@ -343,6 +343,7 @@ const PAGES = {
       el("section", {}, el("h2", {}, "When something does not work"), el("table", {}, el("tbody", {}, [
         ["Nothing happens", "Look for the Bawk icon near the clock. Another program may use the same shortcut; Settings says so."],
         ["“The mic is silent”", "Pick another microphone in Settings, or check that it is not switched off."],
+        ["“No text box”", "Letters would be shortcuts there, as in a video player. Click a text box and press the shortcut again: Bawk kept the words."],
         ["“Your words are kept”", "Click where the text should go and press the shortcut again. Bawk can't type into programs that run as administrator."],
         ["A name comes out wrong", "Add it under Words. Bawk then listens for it."],
         ["It is slow at first", "The speech model loads when you start talking, and leaves memory again after 10 minutes without use."],
@@ -365,7 +366,23 @@ function open() {
   page.scrollTop = at;
 }
 
+// ---- the title bar ----
+
+const buttons = document.getElementById("buttons");
+async function framed() {
+  if (!window.pywebview?.api?.frame) return;  // begin() asks again
+  const state = await ask("frame");
+  document.documentElement.dataset.frame = state;
+  const name = state === "maximized" ? "Restore" : "Maximize";
+  for (const what of ["title", "aria-label"]) buttons.children.maximize.setAttribute(what, name);
+}
+let sizing;
+addEventListener("resize", () => { clearTimeout(sizing); sizing = setTimeout(framed, 50); });
+for (const one of buttons.children) one.addEventListener("click", () => ask("press", one.name));
+document.getElementById("edge").addEventListener("pointerdown", (e) => { if (e.button === 0) ask("press", "top"); });
+
 async function begin() {
+  framed();
   // The part in the background may still be starting.
   now = await ask("state");
   for (let i = 0; i < 10 && !now.running; i++) {
@@ -374,6 +391,7 @@ async function begin() {
   }
   dress();
   open();
+  page.focus();  // so that the keys scroll it
   addEventListener("hashchange", async () => { now = await ask("state"); open(); page.focus(); });
 }
 // The line around what has the focus is for people who use the keyboard.

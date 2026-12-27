@@ -61,6 +61,12 @@ _comctl32.DefSubclassProc.argtypes = (
     wintypes.LPARAM,
 )
 _user32.SetWindowPos.argtypes = (wintypes.HWND, wintypes.HWND, *(ctypes.c_int,) * 4, wintypes.UINT)
+_user32.IsZoomed.argtypes = _user32.GetDpiForWindow.argtypes = (wintypes.HWND,)
+_user32.PostMessageW.argtypes = (wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM)
+
+# What the buttons of a title bar tell a window, and a press on its top edge.
+_BUTTONS = {"minimize": 0xF020, "maximize": 0xF030, "restore": 0xF120, "close": 0xF060}
+_SIZE_FROM_TOP = 0xF003
 
 OFF_HERE = "off"
 _PROGRAMS = {
@@ -179,32 +185,76 @@ def own_window() -> int:
 
 
 def paint_title_bar(handle: int, light: bool) -> None:
-    """In the colours of the page under it. Windows 10 knows only light and dark."""
+    """In the colours of the page: the window's edge, and the title bar if Windows draws it.
+    Windows 10 knows only light and dark."""
     dark, ground = ctypes.c_int(not light), ctypes.c_uint(0xF2F4F4 if light else 0x121212)
     for what, value in ((20, dark), (35, ground)):
         _dwmapi.DwmSetWindowAttribute(handle, what, ctypes.byref(value), 4)
 
 
-def follow_scale(handle: int, scaled: Callable[[float], None]) -> object:
-    """Keeps a window the same size to the eye when it moves to a screen with another scale, or
-    when the scale is changed. To be called by the window's own thread. The answer has to be
+class Frame:
+    """A window that draws its own title bar and keeps the rest of Windows' frame, so that
+    snapping, the borders to size it by, its shadow and its animations stay. It also keeps its
+    size to the eye on a screen with another scale. To be made by the window's own thread, and
     kept for as long as the window is there."""
 
-    def follow(window: int, message: int, w: int, l: int, *_: int) -> int:  # noqa: E741
+    def __init__(self, handle: int, scaled: Callable[[float], None]) -> None:
+        self._handle, self._scaled = handle, scaled
+        self._title_bar = False  # Windows' own
+        self._answer = _FOLLOW(self._follow)
+        _comctl32.SetWindowSubclass(handle, self._answer, 1, 0)
+        self._measure()
+
+    @property
+    def state(self) -> str:
+        """windows (which draws the title bar), maximized or normal."""
+        if self._title_bar:
+            return "windows"
+        return "maximized" if _user32.IsZoomed(self._handle) else "normal"
+
+    def give_back(self) -> None:
+        """Windows draws the title bar again."""
+        self._title_bar = True
+        self._measure()
+
+    def press(self, name: str) -> None:
+        """A button of the title bar, or its top edge. Windows does the rest, as with its own."""
+        if name == "maximize" and _user32.IsZoomed(self._handle):
+            name = "restore"
+        what = _SIZE_FROM_TOP if name == "top" else _BUTTONS[name]
+        _user32.PostMessageW(self._handle, 0x112, what, 0)
+
+    def _measure(self) -> None:
+        # The frame has changed; size, place and order have not.
+        _user32.SetWindowPos(self._handle, None, 0, 0, 0, 0, 0x37)
+
+    def _follow(self, window: int, message: int, w: int, l: int, *_: int) -> int:  # noqa: E741
+        if message == 0x83 and w and not self._title_bar:  # how much of it is the page's
+            room = wintypes.RECT.from_address(l)
+            top = room.top
+            answer = int(_comctl32.DefSubclassProc(window, message, w, l))
+            room.top = top + (_overhang(window) if _user32.IsZoomed(window) else 0)
+            return answer
         if message == 0x02E0:  # another scale, and where Windows wants the window now
-            scaled((w & 0xFFFF) / 96)
+            self._scaled((w & 0xFFFF) / 96)
             to = wintypes.RECT.from_address(l)
             _user32.SetWindowPos(
                 window, None, to.left, to.top, to.right - to.left, to.bottom - to.top, 0x14
             )
             return 0
+        if message == 0x112 and w == _SIZE_FROM_TOP:
+            if not any(_user32.GetAsyncKeyState(button) & 0x8000 for button in (1, 2)):
+                return 0  # let go already: the window would stick to the mouse
+            _user32.ReleaseCapture()  # the page has the mouse, since the press was on it
         if message == 0x82:  # the window is gone
-            _comctl32.RemoveWindowSubclass(window, kept, 1)
+            _comctl32.RemoveWindowSubclass(window, self._answer, 1)
         return int(_comctl32.DefSubclassProc(window, message, w, l))
 
-    kept = _FOLLOW(follow)
-    _comctl32.SetWindowSubclass(handle, kept, 1, 0)
-    return kept
+
+def _overhang(window: int) -> int:
+    """How far a maximized window reaches over the top of the screen."""
+    dpi = _user32.GetDpiForWindow(window)
+    return sum(_user32.GetSystemMetricsForDpi(part, dpi) for part in (33, 92))
 
 
 def takes_keys(handle: int) -> bool:
@@ -248,6 +298,10 @@ class _Name(ctypes.Structure):
 
 class _ImageOf(ctypes.Structure):
     _fields_ = [("pid", ctypes.c_void_p), ("name", _Name)]
+
+
+def is_terminal(pid: int) -> bool:
+    return _image_path(pid).lower().rpartition("\\")[2] in _TERMINALS
 
 
 def _image_path(pid: int) -> str:

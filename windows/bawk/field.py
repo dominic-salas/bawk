@@ -1,4 +1,4 @@
-"""What has the keyboard: a password box, one line or many, and the text around the cursor.
+"""What has the keyboard: a text box or not, a password box, and the text around the cursor.
 
 Read through UI Automation, as a screen reader does. A program that answers slowly or not at
 all only costs the details, so every question has a time limit. Never asked about a game."""
@@ -12,11 +12,18 @@ from dataclasses import dataclass
 from typing import Any
 
 from bawk import com
+from bawk.window import is_terminal
 
 log = logging.getLogger("bawk")
 
 _EDIT, _COMBO, _DOCUMENT = 50004, 50003, 50030  # kinds of control
+_SCREENS = {50020, 50025, 50030, 50032, 50033}  # what a terminal calls its text, or its window
 _VALUE, _TEXT = 10002, 10014  # patterns
+_READ_ONLY = 40015  # of a piece of text
+# A custom control, a spreadsheet's cell, a document, a window and a pane: some programs call a
+# text box one of these and say no more. The makers below always tell a text box from the rest.
+_SAYS_LITTLE = {50025, 50029, 50030, 50032, 50033}
+_TELLS_ALL = {"Chrome", "Gecko", "Qt", "WPF", "XAML"}
 _START, _END, _CHARACTER = 0, 1, 0
 _AROUND = 300  # characters looked at on each side of the cursor
 _LONGEST = 20_000
@@ -46,7 +53,8 @@ class Field:
     after: str = ""
     selected: str = ""
     key: str = ""  # tells this box from every other one; empty when the program does not say
-    known: bool = True  # False when the program did not answer: then it may be a password box
+    known: bool = True  # False when the program does not say: then it may be a password box
+    box: bool = True  # letters go into it as text; anywhere else they could be shortcuts
 
 
 UNKNOWN = Field(known=False)
@@ -67,6 +75,12 @@ class Fields:
     def focused(self) -> Field:
         found = self._ask(lambda automation: _describe(automation.GetFocusedElement()))
         return found if isinstance(found, Field) else UNKNOWN
+
+    def takes_text(self) -> bool | None:
+        """Whether letters typed now become text in a box that is not for a secret. None when the
+        program does not say."""
+        found = self._ask(lambda automation: _is_open(automation.GetFocusedElement()))
+        return found if isinstance(found, bool) else None
 
     def secret(self) -> bool | None:
         """Whether the cursor is in a box for a password, PIN or code. None when the program
@@ -128,6 +142,9 @@ def _describe(element: Any) -> Field:
     kind = element.CurrentControlType
     if _is_secret(element):
         return Field(password=True)
+    takes = _takes_text(element)
+    if takes is False:
+        return Field(box=False)
     before, after, selected = _around(element)
     return Field(
         one_line=kind in (_EDIT, _COMBO) and not _many_lines(element),
@@ -136,7 +153,42 @@ def _describe(element: Any) -> Field:
         after=after,
         selected=selected,
         key=_key(element),
+        known=takes is not None,
     )
+
+
+def _is_open(element: Any) -> bool | None:
+    return False if _is_secret(element) else _takes_text(element)
+
+
+def _takes_text(element: Any) -> bool | None:
+    """A player, a button or a page takes letters as shortcuts. None when the program does not
+    say enough to tell."""
+    from comtypes.gen.UIAutomationClient import IUIAutomationTextPattern, IUIAutomationValuePattern
+
+    if not element.CurrentIsEnabled:
+        return False
+    kind, maker = element.CurrentControlType, str(element.CurrentFrameworkId or "")
+    if maker != "Chrome" and kind in _SCREENS and is_terminal(element.CurrentProcessId):
+        return True
+    if element.CurrentClassName == "Scintilla":  # an editor in many programs, which does not say
+        return True
+    value, text = element.GetCurrentPattern(_VALUE), element.GetCurrentPattern(_TEXT)
+    if value and value.QueryInterface(IUIAutomationValuePattern).CurrentIsReadOnly:
+        return False
+    if text:
+        text = text.QueryInterface(IUIAutomationTextPattern)
+        chosen = text.GetSelection()
+        here = chosen.GetElement(0) if chosen and chosen.Length else text.DocumentRange
+        fixed = here.GetAttributeValue(_READ_ONLY)
+        if isinstance(fixed, bool):
+            return not fixed
+        if maker == "Chrome":  # a selection with a mention in it, which itself can't be changed
+            return "readonly=true" not in str(element.CurrentAriaProperties or "").lower()
+    # A date in a page is an "edit" too, but has no text of its own.
+    if value and kind in (_EDIT, _DOCUMENT) and (text or maker != "Chrome"):
+        return True
+    return None if kind in _SAYS_LITTLE and maker not in _TELLS_ALL else False
 
 
 def secret_label(label: str) -> bool:
@@ -213,7 +265,7 @@ def _around(element: Any) -> tuple[str | None, str, str]:
 def _select(element: Any, text: str) -> bool:
     from comtypes.gen.UIAutomationClient import IUIAutomationTextPattern
 
-    pattern = None if _is_secret(element) else element.GetCurrentPattern(_TEXT)
+    pattern = None if _is_open(element) is False else element.GetCurrentPattern(_TEXT)
     if not pattern:
         return False
     whole = pattern.QueryInterface(IUIAutomationTextPattern).DocumentRange

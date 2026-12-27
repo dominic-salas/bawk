@@ -44,10 +44,19 @@ internal object Restarts {
     private const val NO_LEAD = "(?<lead>)"
     private const val A = "(?:a|an|the|my|your|our|their)"
     private const val BREAK = """(?<mark>,|\?|\.{1,3})"""
+    private const val MAYBE_BREAK = """(?<mark>,|\?|\.{1,3}|)"""
     private const val OOPS = "(?:(?:I mean|no,? wait|wait,? no|wait|sorry|or rather),? )?"
     private const val GOES_ON = """(?= [\w'])(?! (?:and|or|but)\b)"""
-    private val answers =
-        anyCase("""(?:\?|\b(?:yes|yeah|yep|yup|no|nah|nope|sure|of course|ok|okay)[,.!]?) $""")
+    // The speech model can end a question with a full stop: "Do you ski."
+    private val answers = anyCase(
+        """(?:\?|\b(?:yes|yeah|yep|yup|no|nah|nope|sure|of course|ok|okay)[,.!]?""" +
+            """|(?:^|[.!?\n] ?)$verb(?:n't)? \w[^.!?\n]*\.) $""",
+    )
+    private val later = anyCase(
+        "(?:was|were) (?:am|is|are)|had (?:have|has)|could can|would will|should could",
+    )
+
+    private val pauses = setOf("", ",")
 
     /** What counts as broken off, once the words look like it. */
     private class Rule(
@@ -63,14 +72,22 @@ internal object Restarts {
 
     private val rules = listOf(
         // "It's not, it doesn't", "I can't, I couldn't", "the file isn't, the file wasn't".
-        Rule("$NAMED(?<one>$NOT)", """\k<who>(?<two>$NOT)(?! be\b)""") { m, text -> denied(m, text) },
-        Rule("(?<who>that|this)(?<one>$NOT)", """it(?<two>$NOT)(?! be\b)""") { m, text -> denied(m, text) },
+        Rule("$NAMED(?<one>$NOT)", """\k<who>(?<two>$NOT)(?! be\b)""", pause = MAYBE_BREAK) { m, text ->
+            denied(m, text)
+        },
+        Rule("(?<who>that|this)(?<one>$NOT)", """it(?<two>$NOT)(?! be\b)""", pause = MAYBE_BREAK) { m, text ->
+            denied(m, text)
+        },
         // "I was, I am", "we should, we could".
-        Rule("$NAMED (?<one>$verb)", """\k<who> (?<two>$verb)(?! not)""") { m, text -> said(m, text) && changed(m) },
+        Rule("$NAMED (?<one>$verb)", """\k<who> (?<two>$verb)(?! not)""", pause = MAYBE_BREAK) { m, text ->
+            said(m, text) && changed(m) && inOrder(m)
+        },
         // "I'm going to, I'm trying to". Not "I have to, I want to": both may be meant.
-        Rule("(?<who>$WHO)$TO", """\k<who>$TO""") { m, text -> said(m, text) },
+        Rule("(?<who>$WHO)$TO", """\k<who>$TO""", pause = MAYBE_BREAK) { m, text ->
+            said(m, text)
+        },
         // "Can you, could you", "is it, was it".
-        Rule("(?<one>$verb) (?<who>$WHO)", """(?<two>$verb) \k<who>""") { m, _ -> asked(m) },
+        Rule("(?<one>$verb) (?<who>$WHO)", """(?<two>$verb) \k<who>""", pause = MAYBE_BREAK) { m, _ -> asked(m) },
         // "It's, it was", "let me, let's", "there's a, there are": nothing ends like that.
         Rule("(?:$SHORT|let me)", afresh, then = "(?=,? )"),
         Rule("(?:$SHORT|$WHO $verb) $A", afresh),
@@ -102,22 +119,33 @@ internal object Restarts {
     }
 
     /** "Is it any good? It's not. It doesn't last." and "yeah I was, I am still tired". */
-    private fun isAnswer(m: Matcher, text: String) = answers.containsMatchIn(text.take(m.start()))
+    fun isAnswer(before: String) = answers.containsMatchIn(before)
+
+    private fun isAnswer(m: Matcher, text: String) =
+        isAnswer(text.substring(maxOf(0, m.start() - 300), m.start()))
 
     private fun denied(m: Matcher, text: String): Boolean {
+        // Run together, "it's not it doesn't" is one slip. "He can't he has no car" may be two thoughts.
+        // So may "he isn't he doesn't live here", but things don't answer.
+        val isThing = m.group("who").lowercase() !in people
+        if (m.group("mark").isEmpty() && !related(m) && (family(m.group("one")) != 0 || !isThing)) return false
         // "I'm not. I don't like it." is how people answer, and things don't.
-        val answer = m.group("mark") != "," && m.group("who").lowercase() in people && !related(m)
+        val answer = m.group("mark") !in pauses && m.group("who").lowercase() in people && !related(m)
         return !answer && !isAnswer(m, text)
     }
 
     // After a long pause it was an answer: "I am. I was just tired."
-    private fun said(m: Matcher, text: String) = m.group("mark") == "," && !isAnswer(m, text)
+    private fun said(m: Matcher, text: String) = m.group("mark") in pauses && !isAnswer(m, text)
 
     // "I can, I will win" is meant that way, unlike "I can, I could" and "we should, we could".
     private fun changed(m: Matcher): Boolean {
         val verbs = setOf(m.group("one").lowercase(), m.group("two").lowercase())
         return verbs.size == 2 && related(m) && (!modal.containsAll(verbs) || "could" in verbs || "would" in verbs)
     }
+
+    // Without a pause "I do I did it yesterday" and "you should you would love it" may be answers.
+    private fun inOrder(m: Matcher) =
+        m.group("mark").isNotEmpty() || later.matches("${m.group("one")} ${m.group("two")}")
 
     private fun asked(m: Matcher): Boolean =
         !m.group("one").equals(m.group("two"), ignoreCase = true) && (m.group("mark") == "," || related(m))

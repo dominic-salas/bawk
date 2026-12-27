@@ -1,0 +1,213 @@
+{
+ "changed": [
+  {
+   "said": "Because people don't really they're not that good at being able to move the drone backwards.",
+   "meant": "Because people are not that good at being able to move the drone backwards."
+  },
+  {
+   "said": "Because people don't really, they're not that good at it.",
+   "meant": "Because people are not that good at it."
+  },
+  {
+   "said": "People don't really... they're not that good at it.",
+   "meant": "People are not that good at it."
+  },
+  {
+   "said": "I think people don't really they don't know how to fly it.",
+   "meant": "I think people don't know how to fly it."
+  },
+  {
+   "said": "My brother doesn't really he's not that into it.",
+   "meant": "My brother is not that into it."
+  },
+  {
+   "said": "The battery doesn't really it's not been charged.",
+   "meant": "The battery has not been charged."
+  },
+  {
+   "said": "Most people usually don't really they're not careful.",
+   "meant": "Most people usually are not careful."
+  },
+  {
+   "said": "The kids didn't really they weren't ready.",
+   "meant": "The kids weren't ready."
+  },
+  {
+   "said": "People aren't they're not ready for it.",
+   "meant": "People are not ready for it."
+  },
+  {
+   "said": "I'm not really I don't know what to say.",
+   "meant": "I don't know what to say."
+  },
+  {
+   "said": "That's not really it's not what I meant.",
+   "meant": "It's not what I meant."
+  },
+  {
+   "said": "It's not it doesn't work.",
+   "meant": "It doesn't work."
+  },
+  {
+   "said": "I can't I couldn't find it.",
+   "meant": "I couldn't find it."
+  },
+  {
+   "said": "I was I am going to the store.",
+   "meant": "I am going to the store."
+  },
+  {
+   "said": "We should we could leave at 6.",
+   "meant": "We could leave at 6."
+  },
+  {
+   "said": "Can you could you send me the file?",
+   "meant": "Could you send me the file?"
+  },
+  {
+   "said": "I'm going to I'm trying to fix it.",
+   "meant": "I'm trying to fix it."
+  },
+  {
+   "said": "I went to the I drove to the store.",
+   "meant": "I drove to the store."
+  },
+  {
+   "said": "I have a, I need a new battery.",
+   "meant": "I need a new battery."
+  },
+  {
+   "said": "Put it in the, in my room.",
+   "meant": "Put it in my room."
+  },
+  {
+   "said": "In the, in my room.",
+   "meant": "In my room."
+  },
+  {
+   "said": "Give me an example of a of a tool.",
+   "meant": "Give me an example of a tool."
+  },
+  {
+   "said": "It was a awesome day.",
+   "meant": "It was an awesome day."
+  },
+  {
+   "said": "A hour ago I saw a ugly one.",
+   "meant": "An hour ago I saw an ugly one."
+  },
+  {
+   "said": "So I don't really, I'm not sure about that.",
+   "meant": "So I'm not sure about that."
+  },
+  {
+   "said": "I live in a I work in a shop.",
+   "meant": "I work in a shop."
+  },
+  {
+   "said": "I was walking to the I was running to the bus.",
+   "meant": "I was running to the bus."
+  },
+  {
+   "said": "We stopped because I can't I couldn't find it.",
+   "meant": "We stopped because I couldn't find it."
+  },
+  {
+   "said": "It needs a upgrade.",
+   "meant": "It needs an upgrade."
+  }
+ ],
+ "kept": [
+  "If people don't really they're not going to learn.",
+  "If they don't really, they're not going to learn.",
+  "The ones that don't really they're not going to learn.",
+  "People don't. They're not that good.",
+  "People don't really. They're not that good.",
+  "Do they fly? People don't really, they're not used to it.",
+  "People can't, they're not allowed to.",
+  "People can't they're not allowed to.",
+  "Some people like it, most people don't they're just picky.",
+  "My mom doesn't really it's not her thing.",
+  "The company didn't really they weren't ready.",
+  "I don't really they're not my type.",
+  "He can't he doesn't have a car.",
+  "If it's not it doesn't matter.",
+  "People don't really know they're not that good.",
+  "I love the I have a dream speech.",
+  "I hate the I told you so attitude.",
+  "You know the you only live once thing.",
+  "It's not a, it should be a plan.",
+  "I think the I in the name is a letter.",
+  "I looked at the way I looked at the map.",
+  "It's on the on ramp.",
+  "A user had a one-off error in a European app.",
+  "Plan A allows it and vitamin a increases it.",
+  "It is a another day.",
+  "It is a union and a eulogy.",
+  "I don't really, I'm not sure about that.",
+  "I don't really, I'm not that into it.",
+  "I can't really, I don't have the money.",
+  "I haven't really, I don't play that much.",
+  "My mom can't really, she doesn't drive.",
+  "I met her I think her name is Sue.",
+  "I called her I told her everything.",
+  "I left my keys at the I guess at the office.",
+  "I parked near the I can't remember the street.",
+  "My brother cooks a lot but I don't really I'm not very good at it.",
+  "Have you tried it I haven't actually I'm not a big fish person.",
+  "I gave it to her, to her surprise it fit.",
+  "I talked to her to her face.",
+  "I did I do them every Friday.",
+  "I do I did them yesterday.",
+  "You should you would love it.",
+  "I am I was just about to leave.",
+  "I can I could even do it today.",
+  "I can't even I'm not going to argue.",
+  "He isn't he doesn't live here.",
+  "I wasn't I didn't go.",
+  "My friends won't they can't afford it.",
+  "I clicked the I agree to the terms box.",
+  "Press a again to go back.",
+  "Choose a over the other one.",
+  "I would pick a every time.",
+  "Hit a until it opens.",
+  "The variable a inside the function.",
+  "It is a unary operator.",
+  "I bought it from the I'm fairly certain from the corner shop.",
+  "I bought it from the I totally forget the name of the shop.",
+  "I was looking at the I was amazed at the size.",
+  "Well, we don't really, we don't have a garden.",
+  "I don't really... I'm not sure.",
+  "Press a enter.",
+  "So I cannot really, I don't have the money.",
+  "My mom cannot really, she doesn't drive.",
+  "My mom won't really, she doesn't like it.",
+  "So I wouldn't really, I'm not a fan.",
+  "Do you ski. I don't really I'm not very brave.",
+  "Is it any good. It's not. It doesn't last.",
+  "Set a under the limit.",
+  "Pull a up a bit.",
+  "My friends can't really they don't have time.",
+  "I can't really I don't have the money.",
+  "I won't really I'm not into it.",
+  "Want to join us. I can't really I'm not dressed.",
+  "I got an A, I got a scholarship too.",
+  "We're in section A, we have a great view of the stage.",
+  "I live in building A, I work in a lab across town.",
+  "I bought vitamin A, I take a tablet daily.",
+  "It moved from B to A, to a better place.",
+  "Hepatitis a infection is common there.",
+  "Lane a ahead is closed.",
+  "We're in section a, we have a great view.",
+  "I got an a, I got a scholarship too.",
+  "I bought vitamin a, I take a tablet daily.",
+  "It moved from b to a, to a better place.",
+  "We parked in lot a, we took a shuttle.",
+  "Lane a ahead is closed, lane b is open.",
+  "I got it at the I still think at the airport.",
+  "I left it at the I'm guessing at the office.",
+  "I left it at the I do think at the office.",
+  "I left it at the I always forget at the office.",
+  "I left it at the I still can't remember at the office."
+ ]
+}

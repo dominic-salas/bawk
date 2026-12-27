@@ -21,7 +21,7 @@ from bawk.settings import STYLES, Settings, Store, read_json
 from bawk.sound import Meter, Microphone, microphones
 from bawk.style.shorts import BUILT_IN
 from bawk.text import Place, write
-from bawk.window import follow_scale, own_window, paint_title_bar
+from bawk.window import Frame, own_window, paint_title_bar
 
 log = logging.getLogger("bawk")
 
@@ -44,6 +44,16 @@ class Api:
         self._store, self._record = Store(folder), Record(folder)
         self._download = model.Download(folder)
         self._meter: _Listening | None = None
+        self._frame: Frame | None = None
+
+    # ---- the title bar, which the page draws ----
+
+    def frame(self) -> str:
+        return self._frame.state if self._frame else "windows"
+
+    def press(self, name: str) -> None:
+        if self._frame and name in ("minimize", "maximize", "close", "top"):
+            self._frame.press(name)
 
     # ---- settings ----
 
@@ -281,13 +291,25 @@ def _prepare(form: Any, api: Api) -> None:
     from System.Windows.Forms import FormStartPosition, Screen
 
     api._paint(form.Handle.ToInt32())
-    if hasattr(form, "following"):
+    if api._frame:
         return
 
     def scaled(scale: float) -> None:
         form.MinimumSize = Size(*(round(side * scale) for side in _SMALLEST))
 
-    form.following = follow_scale(form.Handle.ToInt32(), scaled)
+    api._frame = frame = Frame(form.Handle.ToInt32(), scaled)
+    _keep_size(form)
+
+    def drag_by_page(view: Any, args: Any) -> None:
+        if not args.IsSuccess:
+            return
+        try:
+            view.CoreWebView2.Settings.IsNonClientRegionSupportEnabled = True
+        except Exception as error:  # an old WebView2: the window could not be moved
+            log.warning("Windows keeps the title bar: %s", type(error).__name__)
+            frame.give_back()
+
+    form.webview.CoreWebView2InitializationCompleted += drag_by_page
     room = Screen.FromHandle(form.Handle).WorkingArea
     wide, high = min(form.Width, room.Width), min(form.Height, room.Height)
     form.StartPosition = FormStartPosition.Manual
@@ -296,6 +318,22 @@ def _prepare(form: Any, api: Api) -> None:
         room.X + (room.Width - wide) // 2,
         room.Y + (room.Height - high) // 2,
     )
+
+
+def _keep_size(form: Any) -> None:
+    """After it was maximized or minimized, WinForms would size the window for a title bar from
+    Windows, and it would grow each time. Windows remembers the size rightly by itself."""
+    import clr
+    from System import Enum
+    from System.Reflection import BindingFlags
+    from System.Windows.Forms import Form
+
+    kind, hidden = clr.GetClrType(Form), BindingFlags.Instance | BindingFlags.NonPublic
+    # The name in .NET Framework, and in the newer .NET.
+    for name in ("restoredWindowBoundsSpecified", "_restoredWindowBoundsSpecified"):
+        if field := kind.GetField(name, hidden):
+            form.Resize += lambda *_: field.SetValue(form, Enum.ToObject(field.FieldType, 0))
+            return
 
 
 def main(folder: Path) -> int:

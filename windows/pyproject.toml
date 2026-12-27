@@ -1,6 +1,6 @@
 [project]
 name = "bawk"
-version = "1.0.0"
+version = "1.1.0"
 description = "Free dictation that learns how you write and stays on your PC"
 requires-python = ">=3.13"
 dependencies = [

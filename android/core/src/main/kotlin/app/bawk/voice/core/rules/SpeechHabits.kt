@@ -97,19 +97,33 @@ internal object SpeechHabits {
     private val abbreviation = anyCase("""\b(?:[a-z]\.[a-z]|etc|vs|approx|dr|mr|mrs|ms|st)\.\s+$|\.\.\.?\s+$""")
     private val lowerStart = pattern("""(^|[.!?]\s+|\n\s*(?:[-•]\s|\d+\.\s)?)([a-z])(?![a-z]*[A-Z_])""")
 
-    fun clean(said: String): String {
-        var text = removeFillers(said)
-        text = Restarts.drop(applyScratchThat(text))
-        text = removeRepeats(text)
-        text = applySameKindCorrections(text)
-        return capitalizeSentences(tidy(text))
-    }
+    // "A episode" and "a hour", but not "a user", "a one-off", "a European" or "plan a allows".
+    private val aBeforeVowel = pattern(
+        """(?<![\w'.-])(?:a|(?<![^.!?\n] )A)""" +
+            // The letter: "press a again", "a over b".
+            """(?! (?:again|also|although|across|about|above|after|against|along|around|into|instead|over|onto""" +
+            """|every(?:one|body|thing|where| \w+)?|each|either|always|only|already|until|under|unless|upon|up""" +
+            """|equals|equal (?:to|\w))\b)""" +
+            """(?= (?:hour|honest|heir|(?!another)[ai][a-z]{3}|e(?!u|we)[a-z]{3}|o(?!ne|nce|ui)[a-z]{3}""" +
+            """|un(?!i|anim|ary)|up|ugly|ultra|umbrella|urgent|urban|utter)[a-z]*(?<!s)(?![\w']|\.\w))""",
+    )
+
+    private val steps = listOf(
+        ::removeFillers, ::applyScratchThat, Restarts::drop, Unfinished::drop, ::removeRepeats, ::fixArticles,
+        ::applySameKindCorrections, ::tidy, ::capitalizeSentences,
+    )
+
+    fun clean(said: String): String = steps.fold(said) { text, step -> safely(text, step) }
 
     fun capitalizeSentences(text: String): String =
         lowerStart.replace(text) { m ->
             if (abbreviation.containsMatchIn(text.take(m.groups[2]!!.range.first))) m.value
             else m.group(1) + m.group(2)!!.uppercase()
         }
+
+    private fun fixArticles(text: String) = aBeforeVowel.replace(text) { m ->
+        if (Unfinished.namedA.containsMatchIn(text.take(m.start))) m.value else m.value + "n"
+    }
 
     private fun tidy(said: String): String {
         var text = spaces.replace(said, " ")

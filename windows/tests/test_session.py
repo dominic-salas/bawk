@@ -91,10 +91,12 @@ class World:
     def focused(self) -> Field:
         return self.field
 
-    def secret(self) -> bool | None:
+    def takes_text(self) -> bool | None:
         if self.on_letters:
             self.on_letters()
-        return self.field.password if self.field.known else None
+        if self.field.password or not self.field.box:
+            return False
+        return True if self.field.known else None
 
     def text(self, key: str = "") -> str | None:
         if key != self.field.key:
@@ -289,6 +291,43 @@ def test_a_password_box_that_gets_the_cursor_while_typing(world: World) -> None:
     world.on_letters = move
     world.say(LOUD, LOUD)
     assert not world.wrote and world.problems == ["Your words are kept"]
+
+
+def test_types_only_into_a_text_box(world: World) -> None:
+    world.field = Field(box=False)  # such as a video, where letters are shortcuts
+    world.say(LOUD, LOUD)
+    assert not world.wrote and world.problems == ["No text box"]
+    world.field = EMPTY
+    world.say()  # the words waited for a click into one
+    assert world.wrote == [("hello there", 7, False)]
+
+
+def test_a_player_that_gets_the_keyboard_while_typing(world: World) -> None:
+    def move() -> None:
+        world.field = Field(box=False)
+
+    world.on_letters = move
+    world.say(LOUD, LOUD)
+    assert not world.wrote and world.problems == ["Your words are kept"]
+
+
+def test_words_without_a_text_box_make_way_for_new_ones(world: World) -> None:
+    world.field = Field(box=False)
+    world.say(LOUD, LOUD)
+    world.say()
+    assert world.problems == ["No text box"] * 2 and len(world.reads) == 1
+    world.field, world.heard = EMPTY, "Type that again."
+    world.say(LOUD, LOUD)
+    assert world.wrote == [("hello there", 7, False)] and len(world.reads) == 2
+
+
+def test_a_text_box_that_is_only_named_the_second_time(world: World) -> None:
+    looks = [Field(box=False), EMPTY]
+    world.focused = lambda: looks.pop(0) if len(looks) > 1 else looks[0]  # type: ignore[method-assign]
+    world.sounds = []
+    world.session._raw, world.session._kept_at = "Hello there.", 0.0
+    world.say()
+    assert world.wrote == [("hello there", 7, False)] and not world.problems
 
 
 def test_a_program_that_does_not_say_what_box_it_is_is_typed_into_the_second_time(

@@ -25,6 +25,24 @@ def test_its_names_stay_its_own() -> None:
     ]
 
 
+def test_its_title_bar_can_be_used(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    pressed: list[str] = []
+
+    class Frame:
+        state = "normal"
+        press = staticmethod(pressed.append)
+
+    api = app.Api(tmp_path)
+    assert api.frame() == "windows"  # nothing to press yet
+    api.press("close")
+    monkeypatch.setattr(api, "_frame", Frame)
+    names = re.findall(r'<button type="button" name="(\w+)"', (UI / "index.html").read_text())
+    for name in [*names, "restart"]:
+        api.press(name)
+    assert api.frame() == "normal"
+    assert pressed == names == ["minimize", "maximize", "close"]
+
+
 def test_opening_waits_for_the_last_window_to_end(monkeypatch: pytest.MonkeyPatch) -> None:
     ending = iter([0, 0, 7])
     monkeypatch.setattr(app, "only_one", lambda _: next(ending))

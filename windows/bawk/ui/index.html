@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div id="top"></div>
 <nav aria-label="Pages">
   <p class="brand"><img src="logo.svg" alt="" width="32" height="32"><span>bawk</span></p>
   <a href="#home">Home</a>
@@ -20,6 +21,12 @@
   <p class="foot" id="version"></p>
 </nav>
 <main id="page" tabindex="-1"></main>
+<div id="edge"></div>
+<div id="buttons" role="group" aria-label="Window">
+  <button type="button" name="minimize" aria-label="Minimize" title="Minimize"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5h10"/></svg></button>
+  <button type="button" name="maximize" aria-label="Maximize" title="Maximize"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M.5.5h9v9h-9z"/><path d="M.5 2.5h7v7h-7zM2.5 2.5v-2h7v7h-2"/></svg></button>
+  <button type="button" name="close" aria-label="Close" title="Close"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0l10 10M10 0 0 10"/></svg></button>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <!-- A module, so that its names never meet those of the bridge to the program. -->
 <script type="module" src="app.js"></script>

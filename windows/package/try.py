@@ -215,7 +215,9 @@ def password_box() -> None:
     wait_for("the test boxes are in front", lambda: in_front().title.startswith("boxes"), 30)
     time.sleep(1)
     # Asked again when it did not answer in time, as Bawk does.
-    wait_for("an ordinary box is not taken for a password box", lambda: fields.secret() is False, 5)
+    wait_for(
+        "an ordinary box is not taken for a password box", lambda: fields.takes_text() is True, 5
+    )
     session.toggle()
     while not recording.over:
         time.sleep(0.05)
@@ -240,6 +242,155 @@ def password_box() -> None:
     shown.kill()
 
 
+PAGE = """<!doctype html><title>page</title><body tabindex="0">
+<video id="player" tabindex="0" width="200" height="60"></video>
+<textarea id="area">some text</textarea>
+<input id="line"> <input id="search" type="search" role="combobox">
+<div id="editor" contenteditable role="textbox" aria-multiline="true">a <b>word</b></div>
+<input id="fixed" value="fixed" readonly> <textarea id="note" readonly>fixed</textarea>
+<input id="date" type="date"> <input id="tick" type="checkbox">
+<input id="slider" type="range"> <button id="button">Play</button> <a id="link" href="#x">a</a>
+<select id="choice"><option>one<option>two</select>
+<script>
+const ids = ["body", ...[...document.querySelectorAll("[id]")].map((one) => one.id)];
+let at = 0, keys = 0;
+const go = (id) => {
+  const one = id === "body" ? document.body : document.getElementById(id);
+  document.title = "moving";
+  one.focus();
+  setTimeout(() => { document.title = `on ${id} ${keys}`; }, 700);
+};
+addEventListener("keydown", (event) => {
+  if (document.activeElement.id === "player") keys++;
+});
+document.getElementById("area").addEventListener("focus", () => { document.title = "on area"; });
+if (location.hash === "#player") go("player");
+else { go(ids[0]); setInterval(() => go(ids[++at % ids.length]), 2500); }
+</script>"""
+OPEN = {"area", "line", "search", "editor"}  # the ones that letters belong in
+SHUT = {"body", "player", "fixed", "note", "tick", "slider", "button", "link", "choice", "date"}
+
+
+def browsers() -> dict[str, Callable[[str, Path], list[str]]]:
+    folders = [os.environ[name] for name in ("ProgramFiles", "ProgramFiles(x86)")]
+
+    def chromium(path: str, folder: Path) -> list[str]:
+        quiet = ["--no-first-run", "--no-default-browser-check", "--disable-sync"]
+        return [path, f"--user-data-dir={folder}", *quiet, "--new-window"]
+
+    def firefox(path: str, folder: Path) -> list[str]:
+        folder.mkdir(exist_ok=True)
+        off = ("browser.aboutwelcome.enabled", "datareporting.policy.dataSubmissionEnabled")
+        lines = [f'user_pref("{name}", false);' for name in off]
+        lines += ['user_pref("termsofuse.bypassNotification", true);']
+        lines += ['user_pref("browser.shell.checkDefaultBrowser", false);']
+        (folder / "user.js").write_text("\n".join(lines))
+        return [path, "-no-remote", "-profile", str(folder), "-new-window"]
+
+    found = {}
+    for name, inside, command in (
+        ("Edge", r"Microsoft\Edge\Application\msedge.exe", chromium),
+        ("Chrome", r"Google\Chrome\Application\chrome.exe", chromium),
+        ("Firefox", r"Mozilla Firefox\firefox.exe", firefox),
+    ):
+        for path in (Path(folder) / inside for folder in folders):
+            if path.is_file():
+                found[name] = lambda _, folder, path=path, command=command: command(
+                    str(path), folder
+                )
+    return found
+
+
+def end(shown: "subprocess.Popen[bytes]") -> None:
+    subprocess.run(["taskkill", "/f", "/t", "/pid", str(shown.pid)], capture_output=True)
+
+
+def text_boxes() -> None:
+    """Letters may go into a text box, and nowhere else in a page."""
+    fields, page, wrong = Fields(), out / "boxes.html", []
+    fields.warm()
+    page.write_text(PAGE, encoding="utf-8")
+    for name, command in browsers().items():
+        folder = out.parent / f"profile-{name}"
+        shown = subprocess.Popen([*command(name, folder), page.as_uri()])
+        found: dict[str, bool | None] = {}
+        until = time.monotonic() + 100
+        while len(found) < len(OPEN | SHUT) and time.monotonic() < until:
+            time.sleep(0.1)
+            if not (here := re.match(r"on (\w+)", in_front().title)) or here[1] in found:
+                continue
+            answers = [fields.takes_text() for _ in range(3)]
+            if (now := re.match(r"on (\w+)", in_front().title)) and now[1] == here[1]:
+                found[here[1]] = answers[-1]
+        print(f"     {name}: {found}")
+        picture(f"boxes in {name}")
+        wrong += [f"{name} {one}" for one in OPEN if found.get(one) is not True]
+        wrong += [f"{name} {one}" for one in SHUT if found.get(one) is not False]
+        end(shown)
+        time.sleep(2)
+    print(f"     other than expected: {wrong}")
+    code = "import tkinter as t; w = t.Tk(); w.title('tk box'); w.attributes('-topmost', 1)"
+    code += "; e = t.Entry(w); e.pack(); w.after(500, e.focus_force); w.mainloop()"
+    for title, line in {
+        "tk box": [sys.executable, "-c", code],
+        "a console": ["conhost.exe", "cmd.exe", "/k", "title a console"],
+    }.items():
+        shown = subprocess.Popen(line, creationflags=16)
+        wait_for(f"{title} is in front", lambda title=title: title in in_front().title, 20)
+        time.sleep(1)
+        answers = [fields.takes_text() for _ in range(3)]
+        print(f"     {title}: {answers}, {in_front().program}, {fields.focused()}")
+        end(shown)
+        # tkinter says nothing of its boxes, so Bawk asks for a second go there.
+        check(f"{title} is not refused", answers[-1] is (None if title == "tk box" else True))
+    check("letters go only where they are text", not wrong)
+
+
+def player() -> None:
+    """The words are ready while a video has the keyboard."""
+    told, fields = Told(), Fields()
+    fields.warm()
+    recording = Recording("first")
+    session = Session(
+        Store(data),
+        Speech(model.folder(data), data / "names.txt"),
+        fields,
+        Keyboard(),
+        told,
+        in_front,
+        lambda: False,
+        last_input,
+        recorder=lambda _: recording,
+    )
+    name, command = next(iter(browsers().items()))
+    folder = out.parent / f"profile-{name}"
+    address = f"{(out / 'boxes.html').as_uri()}#player"
+    shown = subprocess.Popen([*command(name, folder), address])
+    wait_for("the video has the keyboard", lambda: in_front().title.startswith("on player"), 40)
+    session.toggle()
+    while not recording.over:
+        time.sleep(0.05)
+    session.toggle()
+    wait_for("the words for it are worked out", lambda: session.state == OFF, 60)
+    print(f"     {in_front().title!r}; problems: {told.failures}")
+    check("Bawk says that there is no text box", told.failures[-1:] == [NO_BOX])
+    user32.keybd_event(0x09, 0, 0, 0)  # Tab, to the text box behind it
+    user32.keybd_event(0x09, 0, 2, 0)
+    wait_for("the text box has the keyboard", lambda: in_front().title.startswith("on area"), 5)
+    time.sleep(0.5)
+    session.toggle()
+    wait_for("the kept words are typed", lambda: session.state == OFF, 20)
+    whole = "order three lamps on Friday"
+    wait_for("they are in the text box", lambda: whole in (fields.text() or ""), 5)
+    print(f"     {fields.text()!r}; problems: {told.failures}")
+    picture("kept words")
+    session.close()
+    end(shown)
+
+
+NO_BOX = "No text box. Click one, then start again"
+
+
 def windows() -> None:
     subprocess.Popen([str(program)])
     status = data / "status.json"
@@ -261,21 +412,24 @@ def windows() -> None:
             print(name, (data / name).read_text(encoding="utf-8"))
 
 
-def press(page: str) -> bool:
-    """Opens one of the window's pages, the way a screen reader does."""
+LINK, BUTTON = 50005, 50000
 
-    def link(automation: Any) -> bool:
+
+def press(name: str, kind: int = LINK) -> bool:
+    """Opens one of the window's pages or presses a button, the way a screen reader does."""
+
+    def invoke(automation: Any) -> bool:
         from comtypes.gen.UIAutomationClient import IUIAutomationInvokePattern
 
-        named = automation.CreatePropertyCondition(30005, page)
-        a_link = automation.CreatePropertyCondition(30003, 50005)
+        named = automation.CreatePropertyCondition(30005, name)
+        a_kind = automation.CreatePropertyCondition(30003, kind)
         window = automation.ElementFromHandle(own_window())
-        found = window.FindFirst(4, automation.CreateAndCondition(named, a_link))
+        found = window.FindFirst(4, automation.CreateAndCondition(named, a_kind))
         if found:
             found.GetCurrentPattern(10000).QueryInterface(IUIAutomationInvokePattern).Invoke()
         return bool(found)
 
-    return bool(fields_of_window._ask(link, patience=20))
+    return bool(fields_of_window._ask(invoke, patience=20))
 
 
 def shown() -> str:
@@ -326,6 +480,83 @@ def size_of(window: int) -> tuple[int, int]:
     place = wintypes.RECT()
     user32.GetWindowRect(window, ctypes.byref(place))
     return place.right - place.left, place.bottom - place.top
+
+
+def edges_of(window: int) -> tuple[int, int, int, int]:
+    place = wintypes.RECT()
+    user32.GetWindowRect(window, ctypes.byref(place))
+    return place.left, place.top, place.right, place.bottom
+
+
+def pull(x: int, y: int, right: int, down: int) -> None:
+    """Moves something with the mouse."""
+    user32.SetCursorPos(x, y)
+    time.sleep(0.3)
+    user32.mouse_event(2, 0, 0, 0, 0)
+    time.sleep(0.5)
+    for step in range(1, 11):
+        user32.SetCursorPos(x + right * step // 10, y + down * step // 10)
+        time.sleep(0.05)
+    time.sleep(0.3)
+    user32.mouse_event(4, 0, 0, 0, 0)
+    time.sleep(0.7)
+
+
+def title_bar() -> None:
+    """The window draws its own title bar, which has to do all that Windows' own does."""
+    subprocess.Popen([str(program)])
+    wait_for("the window opens", own_window, 40)
+    wait_for("its page is there", lambda: "Talk instead of typing" in shown(), 60)
+    window = own_window()
+    user32.SetForegroundWindow(window)
+    time.sleep(1)
+
+    def page_top() -> int:
+        corner = wintypes.POINT(0, 0)
+        user32.ClientToScreen(window, ctypes.byref(corner))
+        return int(corner.y)
+
+    user32.SetWindowPos(window, None, 200, 150, 900, 600, 0)
+    before = edges_of(window)
+    check("the page begins at the top of the window", page_top() == before[1])
+    for _ in range(2):
+        check("the button to maximize is pressed", press("Maximize", BUTTON))
+        wait_for("the window fills the screen", lambda: user32.IsZoomed(window), 5)
+        wait_for("the button now restores", lambda: "Restore" in shown().splitlines(), 5)
+        check("nothing of the page is above the screen", page_top() == 0)
+        picture("maximized")
+        check("the button to restore is pressed", press("Restore", BUTTON))
+        wait_for("it has its old place and size", lambda: edges_of(window) == before, 5)
+    wait_for("the button maximizes again", lambda: "Maximize" in shown().splitlines(), 5)
+    check("the button to minimize is pressed", press("Minimize", BUTTON))
+    wait_for("the window is minimized", lambda: user32.IsIconic(window), 5)
+    user32.ShowWindow(window, 9)
+    wait_for("it comes back as it was", lambda: edges_of(window) == before, 5)
+
+    left, top, right, bottom = before
+    pull(left + 450, top + 16, 60, 40)
+    now = edges_of(window)
+    print(f"     moved from {before} to {now}")
+    check("the mouse moves it by its top", now[0] > left and now[1] > top)
+    check("and its size stays", size_of(window) == (right - left, bottom - top))
+    left, top, right, bottom = now
+    pull(left + 450, top + 1, 0, -50)
+    now = edges_of(window)
+    print(f"     sized from {(left, top, right, bottom)} to {now}")
+    check("its top edge sizes it", now[1] < top and now[3] == bottom)
+    pull(now[2] - 3, now[1] + 300, 50, 0)
+    check("its right edge sizes it", edges_of(window)[2] > now[2])
+    left, top, *_ = edges_of(window)
+    user32.SetCursorPos(left + 450, top + 16)
+    for what in (2, 4, 2, 4):
+        user32.mouse_event(what, 0, 0, 0, 0)
+    wait_for("a double click maximizes it", lambda: user32.IsZoomed(window), 5)
+    press("Restore", BUTTON)
+    wait_for("and it can be restored", lambda: not user32.IsZoomed(window), 5)
+    wait_for("its button maximizes again", lambda: "Maximize" in shown().splitlines(), 5)
+    check("the button to close is pressed", press("Close", BUTTON))
+    wait_for("the window closes", lambda: not own_window(), 10)
+    subprocess.run([str(program), "--quit"])
 
 
 class Scale:
@@ -447,7 +678,7 @@ fields_of_window = Fields()
 
 get_model()
 failed = False
-for part in (dictate, password_box, windows, pages, scales):
+for part in (dictate, password_box, text_boxes, player, windows, pages, title_bar, scales):
     try:
         part()
     except Exception:  # the other parts can still be looked at

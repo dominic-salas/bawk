@@ -5,6 +5,7 @@ import app.bawk.voice.core.rules.SpeechHabits
 import app.bawk.voice.core.rules.SpokenFormat
 import app.bawk.voice.core.rules.Tones
 import app.bawk.voice.core.rules.Vocabulary
+import app.bawk.voice.core.rules.safely
 import app.bawk.voice.core.style.Hearing
 import app.bawk.voice.core.style.Letters
 import app.bawk.voice.core.style.Spelling
@@ -23,7 +24,7 @@ object Cleanup {
         spelling: Spelling = Spelling.AMERICAN,
     ): String {
         wholeSnippet(raw, snippets)?.let { return it }
-        return tidy(Hearing.fix(raw), tone, dictionary, snippets.filterNot { it.alone }, screenText, habits, spelling)
+        return tidy(safely(raw, Hearing::fix), tone, dictionary, snippets.filterNot { it.alone }, screenText, habits, spelling)
     }
 
     internal fun tidy(
@@ -37,20 +38,24 @@ object Cleanup {
     ): String {
         if (raw.isBlank()) return ""
         val held = Vocabulary.holdSnippets(raw.replace('’', '\''), snippets)
-        var text = SpeechHabits.clean(held.text)
-        text = SpokenFormat.codeNames(text)
-        text = Vocabulary.applyDictionary(text, dictionary)
-        text = SpokenFormat.lists(SpokenFormat.punctuation(text))
-        text = Numbers.toDigits(text)
-        text = Vocabulary.matchNames(text, Vocabulary.namesOnScreen(screenText))
-        text = Vocabulary.applyDictionary(SpeechHabits.capitalizeSentences(text), dictionary)
+        fun known(text: String) = Vocabulary.applyDictionary(text, dictionary)
+        // A step that fails is left out, so the words are never lost.
+        val said = SpeechHabits.clean(held.text)
+        var text = safely(safely(said, SpokenFormat::codeNames), ::known)
+        SpokenFormat.onlyCode(said, text)?.let { return it }
+        text = safely(safely(text, SpokenFormat::punctuation), SpokenFormat::lists)
+        text = safely(text, Numbers::toDigits)
+        text = safely(text) { Vocabulary.matchNames(it, Vocabulary.namesOnScreen(screenText)) }
+        text = safely(safely(text, SpeechHabits::capitalizeSentences), ::known)
         // Before the dictionary has its last word, so that a name such as "Color Labs" is not respelled.
-        text = Vocabulary.applyDictionary(Spellings.write(text, spelling), dictionary)
-        if (tone.style == Style.TEXTING) text = Texting.shorten(text, habits)
-        if (tone.style == Style.FORMAL) text = Letters.write(text)
-        val keep = (dictionary.flatMap { it.word.split(' ') } + habits.shorts.map { it.write }).toSet()
-        text = Tones.apply(text, tone.style, tone.category, keep)
-        if (tone.style == Style.FORMAL && tone.category == Category.EMAIL) text = Letters.layOut(text)
+        text = safely(safely(text) { Spellings.write(it, spelling) }, ::known)
+        if (tone.style == Style.TEXTING) text = safely(text) { Texting.shorten(it, habits) }
+        if (tone.style == Style.FORMAL) text = safely(text, Letters::write)
+        text = safely(text) { all ->
+            val keep = (dictionary.flatMap { it.word.split(' ') } + habits.shorts.map { it.write }).toSet()
+            Tones.apply(all, tone.style, tone.category, keep)
+        }
+        if (tone.style == Style.FORMAL && tone.category == Category.EMAIL) text = safely(text, Letters::layOut)
         return Vocabulary.releaseSnippets(text, held.saved)
     }
 

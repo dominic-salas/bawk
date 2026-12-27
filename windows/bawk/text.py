@@ -5,6 +5,7 @@ import re
 from dataclasses import dataclass
 
 from bawk.rules import measures, numbers, speech_habits, spoken_format, style, words
+from bawk.rules.safely import safely
 from bawk.rules.style import Category, Style
 from bawk.rules.words import Snippet
 from bawk.settings import Settings
@@ -43,36 +44,69 @@ def write(raw: str, mine: Settings, place: Place) -> str:
         return ""
     if (saved := saved_text(raw, mine.saved_texts)) is not None:
         return fit(saved, place, restyle=False)
-    for heard, meant in _SPLIT:
-        raw = heard.sub(meant, raw)
-    text = tidy(raw, mine, place)
+    text = tidy(safely(_joined, raw), mine, place)
     if place.title:
         text = re.sub(r"(?<!\.)\.$", "", text)
     if place.one_line:
         text = re.sub(r"\s*\n\s*", " ", text)
-    return fit(text, place)
+    return safely(lambda text: fit(text, place), text)
+
+
+def _joined(raw: str) -> str:
+    for heard, meant in _SPLIT:
+        raw = heard.sub(meant, raw)
+    return raw
 
 
 def tidy(raw: str, mine: Settings, place: Place) -> str:
-    text = words.swap(speech_habits.clean(raw.replace("’", "'")), mine.misheard)
-    text = spoken_format.code_names(text)
-    text = words.apply_dictionary(text, mine.terms)
-    text = spoken_format.lists(spoken_format.punctuation(text))
-    text = measures.clock(measures.corrected(numbers.to_digits(text)))
-    text = words.match_names(text, words.names_on_screen(place.names))
-    text = words.apply_dictionary(speech_habits.capitalize_sentences(text), mine.terms)
-    # The dictionary has the last word, so that a name such as "Color Labs" is not respelled.
-    text = words.apply_dictionary(spell(text, mine.spelling), mine.terms)
-    if place.style is Style.TEXTING:
-        text = texting.shorten(text, mine)
-    elif place.style is Style.FORMAL:
-        text = letters.written_out(text)
-    keep = {part for word in mine.words for part in word.split()} | set(mine.shorts.values())
-    text = style.apply(text, place.style, place.category, keep)
-    begins = not (place.before or "").strip()
-    if place.style is Style.FORMAL and place.category is Category.EMAIL and begins:
-        text = text if place.title else letters.laid_out(text)
+    """One step after the other. A step that fails is left out, so the words are never lost."""
+
+    def known(text: str) -> str:
+        return words.apply_dictionary(text, mine.terms)
+
+    text = said = speech_habits.clean(raw.replace("’", "'"))
+    for step in (
+        lambda text: words.swap(text, mine.misheard),
+        spoken_format.code_names,
+        known,
+    ):
+        text = safely(step, text)
+    if code := spoken_format.only_code(said, text):
+        return code
+    for step in (
+        spoken_format.punctuation,
+        spoken_format.lists,
+        numbers.to_digits,
+        measures.corrected,
+        measures.clock,
+        lambda text: words.match_names(text, words.names_on_screen(place.names)),
+        speech_habits.capitalize_sentences,
+        known,
+        lambda text: spell(text, mine.spelling),
+        known,  # it has the last word, so that a name such as "Color Labs" is not respelled
+        lambda text: _styled(text, mine, place),
+        lambda text: _ended(text, mine, place),
+        lambda text: _laid_out(text, place),
+    ):
+        text = safely(step, text)
     return text
+
+
+def _styled(text: str, mine: Settings, place: Place) -> str:
+    if place.style is Style.TEXTING:
+        return texting.shorten(text, mine)
+    return letters.written_out(text) if place.style is Style.FORMAL else text
+
+
+def _ended(text: str, mine: Settings, place: Place) -> str:
+    keep = {part for word in mine.words for part in word.split()} | set(mine.shorts.values())
+    return style.apply(text, place.style, place.category, keep)
+
+
+def _laid_out(text: str, place: Place) -> str:
+    begins = not (place.before or "").strip()
+    letter = place.style is Style.FORMAL and place.category is Category.EMAIL
+    return letters.laid_out(text) if letter and begins and not place.title else text
 
 
 def rewrite(tone: Style, said: str, typed: str, mine: Settings, place: Place) -> str:

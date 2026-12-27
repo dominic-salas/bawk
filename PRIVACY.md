@@ -23,8 +23,9 @@ switch the history off, which deletes them all.
   texts that could not be typed.
 - On Windows, and on Android with the history off, what undo needs is only in memory, until Bawk
   closes. That includes text of yours that a dictation replaced.
-- Words that could not be typed are kept on Windows for up to ten minutes, in memory only. On
-  Android they are copied to the clipboard, and so are words when Bawk can't tell whether they
+- Words that could not be typed are kept on Windows for up to ten minutes, in memory only. Words
+  that found no text box twice, and the last ones typed, stay there until Bawk closes, for "type
+  that again". On Android words that could not be typed are copied to the clipboard, and so are words when Bawk can't tell whether they
   appeared.
 
 **What Bawk reads.** To put a space or a capital where it belongs, to undo, and to learn from a word
@@ -41,6 +42,10 @@ On Android the accessibility service is what lets Bawk do this. It uses it to:
   text is used for that dictation and not kept. "Use text on screen" in Settings switches it off;
 - press the Send button of a chat, only when you say "press send";
 - notice your talk key, if you chose one.
+
+**Only text boxes.** On Windows Bawk asks the program in front, when you start and before and while
+it types, whether a text box has the keyboard. Anywhere else, such as in a video player, it types
+nothing. Games are not asked.
 
 **Password boxes.** Bawk does not start in a box for a password, PIN, code or card number, and
 checks the box again before and while it types. It goes by what the program says of the box, and by

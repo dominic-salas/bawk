@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 
 from bawk.rules.restarts import drop_restarts
+from bawk.rules.safely import safely
+from bawk.rules.unfinished import NAMED_A, drop_unfinished
 
 # "ER", "UM" and "HMM" in capitals are names, "err" is a verb, and "uh oh" and "uh huh" are answers.
 _FILLERS = re.compile(
@@ -131,6 +133,17 @@ _SAME_KIND = [
     )
     for kind, extra in ((_NUMBER, _HALF_DAY), (_DAY, ""), (_MONTH, ""))
 ]
+
+
+# "A episode" and "a hour", but not "a user", "a one-off", "a European" or "plan a allows".
+_A_BEFORE_VOWEL = re.compile(
+    r"(?<![\w'.-])(?:a|(?<![^.!?\n] )A)"
+    # The letter: "press a again", "a over b".
+    r"(?! (?:again|also|although|across|about|above|after|against|along|around|into|instead|over|onto"
+    r"|every(?:one|body|thing|where| \w+)?|each|either|always|only|already|until|under|unless|upon|up|equals|equal (?:to|\w))\b)"
+    r"(?= (?:hour|honest|heir|(?!another)[ai][a-z]{3}|e(?!u|we)[a-z]{3}|o(?!ne|nce|ui)[a-z]{3}"
+    r"|un(?!i|anim|ary)|up|ugly|ultra|umbrella|urgent|urban|utter)[a-z]*(?<!s)(?![\w']|\.\w))"
+)
 
 
 def _tidy(text: str) -> str:
@@ -270,9 +283,23 @@ def apply_same_kind_corrections(text: str) -> str:
     return text
 
 
+def fix_articles(text: str) -> str:
+    return _A_BEFORE_VOWEL.sub(
+        lambda m: m[0] if NAMED_A.search(m.string[: m.start()]) else m[0] + "n", text
+    )
+
+
 def clean(text: str) -> str:
-    text = remove_fillers(text)
-    text = drop_restarts(apply_scratch_that(text))
-    text = remove_repeats(text)
-    text = apply_same_kind_corrections(text)
-    return capitalize_sentences(_tidy(text))
+    for rule in (
+        remove_fillers,
+        apply_scratch_that,
+        drop_restarts,
+        drop_unfinished,
+        remove_repeats,
+        fix_articles,
+        apply_same_kind_corrections,
+        _tidy,
+        capitalize_sentences,
+    ):
+        text = safely(rule, text)
+    return text

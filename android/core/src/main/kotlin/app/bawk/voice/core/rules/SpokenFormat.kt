@@ -79,6 +79,16 @@ internal object SpokenFormat {
         return allCaps.replace(text) { if (it.group(1)!!.lowercase() in stop) it.value else it.group(1)!!.uppercase() }
     }
 
+    // "Max retry count" can also come out of the word list as "maxRetryCount".
+    private val code = pattern("""[a-z][a-z0-9]*[A-Z]\w*|\w*[^\W_]_\w+""")
+    private val oneName = pattern("""(\w+(?:-\w+)*)\.?""")
+
+    /** The code name when nothing else was said, or null. An editor needs it without a full stop. */
+    fun onlyCode(said: String, text: String): String? {
+        val name = oneName.matchEntire(text.trim())?.group(1) ?: return null
+        return name.takeIf { case.find(said)?.start == 0 || code.matches(name) }
+    }
+
     private fun join(style: String, words: List<String>): String {
         val lower = words.map { it.lowercase() }
         fun capital(word: String) = word.replaceFirstChar { it.uppercaseChar() }

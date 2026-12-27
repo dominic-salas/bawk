@@ -182,6 +182,17 @@ def code_names(text: str) -> str:
     return _ALL_CAPS.sub(lambda m: m[0] if m[1].lower() in _STOP else m[1].upper(), text)
 
 
+# "Max retry count" can also come out of the word list as "maxRetryCount".
+_CODE = re.compile(r"[a-z][a-z0-9]*[A-Z]\w*|\w*[^\W_]_\w+")
+_ONE_NAME = re.compile(r"(\w+(?:-\w+)*)\.?")
+
+
+def only_code(said: str, text: str) -> str:
+    """The code name when nothing else was said, or "". An editor needs it without a full stop."""
+    name = _ONE_NAME.fullmatch(text.strip())
+    return name[1] if name and (_CASE.match(said) or _CODE.fullmatch(name[1])) else ""
+
+
 def _place(word: str) -> int:
     return int(word) if word.isdigit() else _ORDER.index(word.lower()) + 1
 

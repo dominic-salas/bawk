@@ -32,6 +32,8 @@ _DEAD_MIC = 20.0  # seconds of no sound at all; a good microphone is this quiet 
 _SPEAKING = 2  # level that counts as someone talking
 _UNUSED = 600.0  # seconds after which the speech model may go, when its memory is wanted
 _LOOKED_FOR, _SETTLES = 8, 0.05  # texts; seconds a program takes to show a selection
+_ASKED = 3  # times that a program gets to name its text box
+_TRIES = 2  # goes without a text box after which the next one listens again
 _KEEP = 600.0  # seconds; later, a tap means new words and not these
 _LEVEL_EVERY = 0.1
 _DESCRIBED = 0.25  # seconds a program has to say what box it is before the microphone goes on
@@ -76,7 +78,7 @@ class Typist(Protocol):
 
 class Screen(Protocol):
     def focused(self) -> Field: ...
-    def secret(self) -> bool | None: ...
+    def takes_text(self) -> bool | None: ...
     def text(self, key: str = "") -> str | None: ...
     def select(self, text: str) -> bool: ...
 
@@ -119,6 +121,7 @@ class Session:
         self._rest = ""  # what is left to type when only a part went in
         self._for_chat = False  # they were said in a chat
         self._kept_at = 0.0
+        self._no_box = 0  # goes in a row that found nowhere to type the words that are kept
         self._past = History()
         self._half: Typed | None = None  # what is on the screen of words that go on in _rest
         self._again = ""
@@ -162,7 +165,7 @@ class Session:
             self._listener.failed("Your mic is muted", "Unmute it, then try again")
         else:
             self._raw = self._rest = ""
-            self._warned = 0
+            self._warned = self._no_box = 0
             self._used = self._clock()
             self._begin(self._listen, LISTENING)
 
@@ -306,17 +309,23 @@ class Session:
         if front.game:
             return UNKNOWN
         field = self._fields.focused()
-        if not field.known:  # some programs only answer the second time
+        for _ in range(_ASKED - 1):  # some programs only answer the second time
+            if field.password or (field.known and field.box):
+                break
+            if field.known:  # a click may still be on its way to a box
+                time.sleep(_SETTLES)
+            if self._front().handle != front.handle:  # which may be a game, and is never asked
+                return _AWAY
             field = self._fields.focused()
         return field if self._front().handle == front.handle else _AWAY
 
     def _safe(self) -> bool:
         """Whether the next letters may go where the cursor is now."""
-        secret = self._fields.secret()
-        if secret is None:
-            secret = self._fields.secret()
-        # A program that stays silent is typed into when the person started again for it.
-        return secret is False or (secret is None and self._unseen)
+        takes = self._fields.takes_text()
+        if takes is None:
+            takes = self._fields.takes_text()
+        # A program that does not say is typed into when the person started again for it.
+        return takes is True or (takes is None and self._unseen)
 
     def _write(self, text: str, front: Front, messages: bool = False) -> int:
         return self._keyboard.type(text, front.handle, messages, self._safe)
@@ -378,22 +387,25 @@ class Session:
             self._warned = 0 if field is _AWAY else front.handle
             self._listener.failed("Your words are kept", "Click where they go, start again")
             return
-        self._warned, self._unseen = 0, not field.known
+        said = self._raw.strip().rstrip(".!?,").lower()
+        if short := requested(self._raw):
+            self._raw = ""
+            self._store.change(lambda now: now.with_short(*short))
+            self._listener.done(f"{short[1]} learned")
+            return
+        if not field.box:
+            self._keep(said, front)
+            return
+        self._warned, self._unseen, self._no_box = 0, not field.known, 0
         if field.before is None:
             empty = False
         else:
             empty = _is_empty(field.before + field.selected + field.after, field)
         if empty and not self._untouched(front):
             self._past.left(front.handle)
-        said = self._raw.strip().rstrip(".!?,").lower()
         if _UNDO.fullmatch(said):
             self._raw = ""
             self._undo(front, field)
-            return
-        if short := requested(self._raw):
-            self._raw = ""
-            self._store.change(lambda now: now.with_short(*short))
-            self._listener.done(f"{short[1]} learned")
             return
         if not self._rest and (tone := _asked(said)) and self._restyle(tone, front, field):
             return
@@ -454,6 +466,23 @@ class Session:
         self._listener.done("")
         if not messages:
             self._keep_looking(text, front, field, place)
+
+    def _keep(self, said: str, front: Front) -> None:
+        """No text box has the keyboard, and letters could be shortcuts there. The words wait for
+        the next go; after a few they make way for new ones, and "type that again" brings them."""
+        self._no_box += 1
+        if self._no_box < _TRIES:
+            self._listener.failed("No text box", "Click one, then start again")
+            return
+        self._no_box = 0
+        if self._rest:
+            self._again = self._rest
+        elif not (_AGAIN.fullmatch(said) or _UNDO.fullmatch(said) or _asked(said)):
+            category = front.category(self._mine.programs)
+            place = Place(category, self._mine.style_of(category))
+            self._again = write(self._raw, self._mine, place)
+        self._raw = self._rest = ""
+        self._listener.failed("No text box", "In one, say: type that again")
 
     def _place(self, front: Front, field: Field) -> Place:
         category = front.category(self._mine.programs)
