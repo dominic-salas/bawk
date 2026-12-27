@@ -129,6 +129,51 @@ _BEFORE_TIME = re.compile(r"\b(?:at|by|until|till|around|before|after|from|to)\s
 _HALF_DAY_NEXT = re.compile(r"\s*[ap]\.?\s?m\b", re.IGNORECASE)
 
 
+# "Bugs one two three" and "one two three or four" list numbers, they don't spell out 123.
+_LISTED = re.compile(
+    r"\b(?:step|part|chapter|form|(?!this|yes|tests|says|always)\w{2,}[^\Wsui]s)(?: are| were)?[,:]?\s+$",
+    re.IGNORECASE,
+)
+_GOES_ON = re.compile(
+    rf",?\s+(?:{_WORD}|\d+)\b|\s*%|,?\s+go(?=\s*(?:[.!]|$))"
+    rf"|\s+(?:{_COUNTED_NOUN}|times|of|guys|kids|things)\b",
+    re.IGNORECASE,
+)
+_ONE_MORE = re.compile(rf",?\s+(?:and|or|to|through) ({_WORD}|\d+)\b", re.IGNORECASE)
+_IN_BIGGER = re.compile(rf"\b(?:{_WORD})(?: and)?[ -]$", re.IGNORECASE)
+_SCALE_NEXT = re.compile(r"[ -](?:hundred|thousand|million|billion)\b", re.IGNORECASE)
+# With commas or full stops it is one number only in a test, in a code, or as a whole sentence.
+_CODE_BEFORE = re.compile(
+    r"\b(?:test(?:s|ing)?|check|mic|pin|code|passcode|password|combination|extension)"
+    r"(?: is| was)?[,:]?\s+$",
+    re.IGNORECASE,
+)
+_BEGINS = re.compile(r"(?:^|[.!?\n])\s*$")
+_ENDS = re.compile(r"\s*(?:$|[.!?\n]|,? test)", re.IGNORECASE)
+
+
+def _counted(match: re.Match[str]) -> str:
+    """ "Testing one two three" is 123, also with the commas that the speech model adds as it
+    likes. In a list the digits stay apart."""
+    before = match.string[max(0, match.start() - 40) : match.start()]
+    after = match.string[match.end() :]
+    values = [int(_small_digit(w)) for w in re.split(r"[,.]? ", match[0])]
+    counts_up = values == list(range(values[0], values[0] + len(values)))
+    if not counts_up or _IN_BIGGER.search(before) or _SCALE_NEXT.match(after):
+        return match[0]
+    more = _ONE_MORE.match(after)
+    next_one = _cardinal([more[1].lower()]) if more and not more[1].isdigit() else None
+    if more and more[1].isdigit():
+        next_one = int(more[1])
+    listed = _LISTED.search(before) or _GOES_ON.match(after) or (next_one or 0) > values[-1]
+    whole = _CODE_BEFORE.search(before) or (_BEGINS.search(before) and _ENDS.match(after))
+    if "." in match[0] and (listed or not whole):
+        return match[0]
+    if listed or ("," in match[0] and not whole):
+        return re.sub(r"\w+", lambda m: _small_digit(m[0]), match[0])
+    return "".join(map(str, values)) if values[0] == 1 else match[0]
+
+
 def _write(match: re.Match[str]) -> str:
     original = match[0]
     before, after = match.string[: match.start()], match.string[match.end() :]
@@ -136,8 +181,8 @@ def _write(match: re.Match[str]) -> str:
     words = [w for w in re.split(r"[ -]", original.lower()) if w != "and"]
     digits = [str(_UNITS[w]) for w in words if _UNITS.get(w, 10) < 10]
     if len(words) >= 3 and len(digits) == len(words) and not joined:
-        if digits == [str(i) for i in range(1, len(digits) + 1)]:
-            return original  # Counting aloud: "testing one two three".
+        if re.match(r"-[a-z]", after, re.IGNORECASE):
+            return original  # "One two three four-wheel drive".
         return _phone("".join(digits))
     if joined and not re.search(r"(?:hundred|thousand|million) and ", original.lower()):
         # "five and six" is two numbers, not one.
@@ -186,6 +231,14 @@ def _small_digit(text: str) -> str:
     return str(_UNITS.get(text.lower(), text))
 
 
+_COUNTED = re.compile(
+    rf"(?<![\w$.:-])(?<!\d )(?<!\d, )(?:{_SMALL}|\d)\b(?:,? (?:{_SMALL}|\d)\b){{2,}}+(?!-|[.:,/]\d)",
+    re.IGNORECASE | re.ASCII,
+)
+_COUNTED_SLOWLY = re.compile(
+    rf"(?<![\w$.:-])(?<!\d )(?<!\d, )(?:{_SMALL}|\d)\b(?:\. (?:{_SMALL}|\d)\b){{2,}}+(?!-|[.:,/]\d)",
+    re.IGNORECASE | re.ASCII,
+)
 _DECIMAL = re.compile(
     rf"\b((?:{_WORD})(?:[ -](?:{_WORD}))*|{_N}) point ((?:(?:{_SMALL}|\d+)\b ?)+)", re.IGNORECASE
 )
@@ -206,6 +259,7 @@ def _decimal(match: re.Match[str]) -> str:
 
 def to_digits(text: str) -> str:
     text = _spoken_ordinals(text)
+    text = _COUNTED_SLOWLY.sub(_counted, _COUNTED.sub(_counted, text))
     text = _DECIMAL.sub(_decimal, text)
     text = _LEADING_A.sub(r"one \1", text)
     text = re.sub(r"(\d) (million|billion)\b", "\\1\u00a0\\2", text, flags=re.IGNORECASE)
@@ -220,6 +274,7 @@ def to_digits(text: str) -> str:
             flags=re.IGNORECASE,
         )
 
+    small(r"\b(\d(?:,? \d){2,},? (?:and|or)) (four|five|six|seven|eight|nine)\b", "{} {}")
     n = rf"({_N}|{_SMALL})"
     small(rf"\b{n} per ?cent\b", "{}%")
     text = re.sub(

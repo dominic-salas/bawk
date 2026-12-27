@@ -29,7 +29,7 @@ $kind = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo 16000, Sixtee
 $long = "I looked at the numbers again. Sales went up in March, and they fell a little in April. " +
     "I think we should wait for the May numbers before we decide. " +
     "Otherwise we may order too much and pay for storage all summer."
-foreach ($said in @{ first = "I need to order three lamps on Friday."; second = "Undo that."; long = $long }.GetEnumerator()) {
+foreach ($said in @{ first = "I need to order three lamps on Friday."; second = "Undo that."; counted = "Test one two three test test test."; long = $long }.GetEnumerator()) {
     $voice.SetOutputToWaveFile("$out\$($said.Key).wav", $kind)
     $voice.Speak($said.Value)
 }

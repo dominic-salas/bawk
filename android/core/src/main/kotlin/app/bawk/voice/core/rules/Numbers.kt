@@ -32,6 +32,35 @@ internal object Numbers {
         """(?:seconds?|minutes?|hours?|days?|weeks?|months?|years?|dollars?|cents?|bucks|percent|per cent|people|men""" +
             """|women|children|feet|foot|inch|inches|miles?|pounds?|grams?|kilos?|watts?|volts?|amps?|mm|cm|km|kg|lbs?|k|%)"""
     private val beforeCounted = anyCase("""^[ -]$COUNTED_NOUN\b""")
+    // "Bugs one two three" and "one two three or four" list numbers, they don't spell out 123.
+    private val listed = anyCase(
+        """\b(?:step|part|chapter|form|(?!this|yes|tests|says|always)\w{2,}[^\Wsui]s)(?: are| were)?[,:]?\s+$""",
+    )
+    private val goesOn = anyCase(
+        """^(?:,?\s+(?:$word|\d+)\b|\s*%|,?\s+go(?=\s*(?:[.!]|$))""" +
+            """|\s+(?:$COUNTED_NOUN|times|of|guys|kids|things)\b)""",
+    )
+    private val oneMore = anyCase("""^,?\s+(?:and|or|to|through) ($word|\d+)\b""")
+    private val inBigger = anyCase("""\b(?:$word)(?: and)?[ -]$""")
+    private val scaleNext = anyCase("""^[ -](?:hundred|thousand|million|billion)\b""")
+    // With commas or full stops it is one number only in a test, in a code, or as a whole sentence.
+    private val codeBefore = anyCase(
+        """\b(?:test(?:s|ing)?|check|mic|pin|code|passcode|password|combination|extension)(?: is| was)?[,:]?\s+$""",
+    )
+    private val begins = pattern("""(?:^|[.!?\n])\s*$""")
+    private val ends = anyCase("""^\s*(?:$|[.!?\n]|,? test)""")
+    private val counted = countedWith(",? ")
+    private val countedSlowly = countedWith("""\. """)
+    private val betweenCounted = pattern("[,.]? ")
+    private val anyWord = pattern("""\w+""")
+    private val lastCounted =
+        anyCase("""\b(\d(?:,? \d){2,},? (?:and|or)) (four|five|six|seven|eight|nine)\b""")
+    private val dashAndLetter = anyCase("^-[a-z]")
+
+    private fun countedWith(gap: String) = anyCase(
+        """(?<![\w${'$'}.:-])(?<!\d )(?<!\d, )(?:$small|\d)\b(?:$gap(?:$small|\d)\b){2,}+(?!-|[.:,/]\d)""",
+    )
+
     private val beforeTime = anyCase("""\b(?:at|by|until|till|around|before|after|from|to)\s+$""")
     private val halfDayNext = anyCase("""^\s*[ap]\.?\s?m\b""")
     private val afterAt = anyCase("""\bat $""")
@@ -77,12 +106,15 @@ internal object Numbers {
 
     fun toDigits(said: String): String {
         val dated = spokenOrdinals(said)
-        var text = decimal.replace(dated) { decimal(it, dated) }
+        var text = counted.replace(dated) { counted(it, dated) }
+        text = text.let { said -> countedSlowly.replace(said) { counted(it, said) } }
+        text = text.let { said -> decimal.replace(said) { decimal(it, said) } }
         text = leadingA.replace(text) { "one ${it.group(1)}" }
         // The scale word is tied to its digits so it is not read as a number of its own.
         text = digitScale.replace(text) { "${it.group(1)}\u00a0${it.group(2)}" }
         text = write(text).replace('\u00a0', ' ')
 
+        text = lastCounted.replace(text) { "${it.group(1)} ${it.digit(2)}" }
         text = percent.replace(text) { "${it.digit(1)}%" }
         text = dollarsAndCents.replace(text) { "$" + it.digit(1) + "." + it.digit(2).padStart(2, '0') }
         text = bigDollars.replace(text) { "$" + it.digit(1) + " " + it.group(2) }
@@ -186,8 +218,8 @@ internal object Numbers {
         val words = lower.split(spaceOrDash).filter { it != "and" }
         val digits = words.mapNotNull { w -> units[w]?.takeIf { it < 10 } }
         if (words.size >= 3 && digits.size == words.size && !joined) {
-            // Counting aloud: "testing one two three".
-            return if (digits == (1..digits.size).toList()) original else phone(digits.joinToString(""))
+            // "One two three four-wheel drive" stays.
+            return if (dashAndLetter.containsMatchIn(after)) original else phone(digits.joinToString(""))
         }
         if (joined && !scaledAnd.containsMatchIn(lower)) {
             // "five and six" is two numbers, not one.
@@ -200,6 +232,25 @@ internal object Numbers {
         val isTime = beforeTime.containsMatchIn(text.take(m.start)) || halfDayNext.containsMatchIn(after)
         if (words.size <= 3 && !(isTime && (belowHundred(words.drop(1)) ?: 0) >= 10)) return original
         return separate(words) ?: original
+    }
+
+    /** "Testing one two three" is 123, also with the commas that the speech model adds as it likes. In a list the digits stay apart. */
+    private fun counted(m: MatchResult, text: String): String {
+        val before = text.substring(maxOf(0, m.start - 40), m.start)
+        val after = text.drop(m.end)
+        val values = m.value.split(betweenCounted).map { smallDigit(it).toLong() }
+        val countsUp = values.indices.all { values[it] == values[0] + it }
+        if (!countsUp || inBigger.containsMatchIn(before) || scaleNext.containsMatchIn(after)) return m.value
+        val more = oneMore.find(after)?.group(1)?.lowercase()
+        val next = more?.let { it.toLongOrNull() ?: cardinal(listOf(it)) } ?: 0
+        val inList = listed.containsMatchIn(before) || goesOn.containsMatchIn(after) || next > values.last()
+        val whole = codeBefore.containsMatchIn(before) || (begins.containsMatchIn(before) && ends.containsMatchIn(after))
+        return when {
+            '.' in m.value && (inList || !whole) -> m.value
+            inList || (',' in m.value && !whole) -> anyWord.replace(m.value) { smallDigit(it.value) }
+            values[0] == 1L -> values.joinToString("")
+            else -> m.value
+        }
     }
 
     /** A run of separate numbers, such as "two thirty": keeps each one apart. */

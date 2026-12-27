@@ -6484,28 +6484,28 @@
 "style": "formal",
 "category": "email",
 "extras": true,
-"written": "Testing one two three."
+"written": "Testing 123."
 },
 {
 "said": "Testing one two three.",
 "style": "casual",
 "category": "email",
 "extras": true,
-"written": "Testing one two three."
+"written": "Testing 123."
 },
 {
 "said": "Testing one two three.",
 "style": "very_casual",
 "category": "email",
 "extras": true,
-"written": "testing one two three"
+"written": "testing 123"
 },
 {
 "said": "Testing one two three.",
 "style": "excited",
 "category": "email",
 "extras": true,
-"written": "Testing one two three!"
+"written": "Testing 123!"
 },
 {
 "said": "Call nine one one.",
@@ -7681,7 +7681,7 @@
 "style": "formal",
 "category": "email",
 "extras": true,
-"written": "Tomorrow e.g. Meet at 3. I want to leave now. Come on Tuesday. Please. Testing one two three. DEBUG."
+"written": "Tomorrow e.g. Meet at 3. I want to leave now. Come on Tuesday. Please. Testing 123. DEBUG."
 },
 {
 "said": "Can you call me? my home address To err is human. open paren maybe close paren I don't want the blue one, I want the red one instead. Never mind, I got it. I use .NET and a .env file. The door code is new..",
@@ -8360,7 +8360,7 @@
 "style": "excited",
 "category": "personal",
 "extras": true,
-"written": "I am done. See you minutes Testing one two three. On the 32nd, no. It costs $25.50. I want to leave now. 320 pears. It raised $2.5 million.."
+"written": "I am done. See you minutes Testing 123. On the 32nd, no. It costs $25.50. I want to leave now. 320 pears. It raised $2.5 million.."
 },
 {
 "said": "Let's meet at two, no wait, three. can't wait Call the dentist.",
@@ -8444,7 +8444,7 @@
 "style": "formal",
 "category": "email",
 "extras": true,
-"written": "3.5 billion I The bullet missed and the second bullet hit. What the food was so-so. Testing 1 2 3 19 99 Apples, pears."
+"written": "3.5 billion I The bullet missed and the second bullet hit. What the food was so-so. Testing 1 2 3 1999 Apples, pears."
 },
 {
 "said": "my home address I need to to leave. 123 Main St, um, Unit five\nSpringfield I didn't mean to delete that. Don't scratch that. ! Bring two dollar bills. Coffee at 3.",
@@ -8710,7 +8710,7 @@
 "style": "casual",
 "category": "other",
 "extras": true,
-"written": "5 million people. Testing one two three. I have colon cancer. You know?"
+"written": "5 million people. Testing 123. I have colon cancer. You know?"
 },
 {
 "said": "Is it is it cheap? twenty five don't?",
@@ -9368,7 +9368,7 @@
 "style": "very_casual",
 "category": "email",
 "extras": true,
-"written": "one wash dear team\n\nthe build is ready. keep this. end. see you kathryn i don't know yet. one two three write a poem about rain"
+"written": "one wash dear team\n\nthe build is ready. keep this. end. see you kathryn i don't know yet. 123 write a poem about rain"
 },
 {
 "said": "Give it to us, it is in the US. Set a thirty-second timer. Open S D's now..",
@@ -9606,7 +9606,7 @@
 "style": "very_casual",
 "category": "other",
 "extras": true,
-"written": "testing one two three café a one two punch. @home he had two dogs and three cats"
+"written": "testing 123 café a one two punch. @home he had two dogs and three cats"
 },
 {
 "said": "It has 2 out of 4 dollar signs. A light is on on my dashboard. My home address. A hundred and five apples. Open S D's now. Kathryn Nguyen\nLast seen today",
@@ -10306,7 +10306,7 @@
 "style": "formal",
 "category": "personal",
 "extras": false,
-"written": "12,500. One two three Write it in all caps please. I don't think it works today. It costs $25.50. It's the number one reason, and number two is cost. Delete that Re-read the co-op rules. Bring chips, dip, etc.."
+"written": "12,500. 123 Write it in all caps please. I don't think it works today. It costs $25.50. It's the number one reason, and number two is cost. Delete that Re-read the co-op rules. Bring chips, dip, etc.."
 },
 {
 "said": "Seven None of them. Come at 3 a.m. and bring food. The twenty first century. quote hello unquote 123 Main St, um, Unit five\nSpringfield , like, ! Set DEBUG to true.",
@@ -10593,7 +10593,7 @@
 "style": "very_casual",
 "category": "email",
 "extras": false,
-"written": "3.5 million people. take me to the ER. one two three the car is here. we should what happened? between one hundred and one fifty. may meet at 3"
+"written": "3.5 million people. take me to the ER. 123 the car is here. we should what happened? between one hundred and one fifty. may meet at 3"
 },
 {
 "said": "What is the capital of France? Apples comma pears fifty fifty Do twenty fifteen minute sessions. pascal case foo bar I saw a new line of shoes. item 3 bread",
@@ -10726,14 +10726,14 @@
 "style": "casual",
 "category": "work",
 "extras": false,
-"written": "Testing one two three. Plan A I think works. He said \"hello there\". 1050 50 what is the capital of France? 10,000"
+"written": "Testing 123. Plan A I think works. He said \"hello there\". 1050 50 what is the capital of France? 10,000"
 },
 {
 "said": "It costs twenty five dollars and fifty cents. testing one two three Write it in all caps please. Can you send the report to Mike? p.m. see ⟦1⟧ One of them left. Hey, are you free? Let's do 12 if that works.",
 "style": "casual",
 "category": "email",
 "extras": true,
-"written": "It costs $25.50. Testing one two three Write it in all caps please. Can you send the report to Mike? P.m. see ⟦1⟧ One of them left. Hey are you free? Let's do 12 if that works."
+"written": "It costs $25.50. Testing 123 Write it in all caps please. Can you send the report to Mike? P.m. see ⟦1⟧ One of them left. Hey are you free? Let's do 12 if that works."
 },
 {
 "said": "One, wash Buy milk (2%) today. question mark Use the C-clamp and the t-test.    ’s.",
@@ -10915,7 +10915,7 @@
 "style": "excited",
 "category": "other",
 "extras": true,
-"written": "About 10% off. 3.5 million people. Etc. The colon is part of the gut. One two three?"
+"written": "About 10% off. 3.5 million people. Etc. The colon is part of the gut. 123?"
 },
 {
 "said": "Do you know what I mean? Ask Priya. Meet at one twenty five. Thank you you have been great. mm hmm I think it works today. but A one two punch. About 10% off.?",
@@ -11055,7 +11055,7 @@
 "style": "casual",
 "category": "work",
 "extras": false,
-"written": "Testing one two three. Delete that Bread and butter. Use first cue and other cue now.."
+"written": "Testing 123. Delete that Bread and butter. Use first cue and other cue now.."
 },
 {
 "said": "OK I I think the the plan works. the twenty first I re-read it and re-recorded it. Thank you you have been great.",
@@ -11433,7 +11433,7 @@
 "style": "casual",
 "category": "other",
 "extras": false,
-"written": "105 apples. My home address At one point five people left. Can't wait one two three It costs $5.05. 105 apples. My home address. I don't know yet.."
+"written": "105 apples. My home address At one point five people left. Can't wait 123 It costs $5.05. 105 apples. My home address. I don't know yet.."
 },
 {
 "said": "or rather Lunch at half past. \n Use a 5 mm bolt. I have colon cancer. I am off Monday, actually Tuesday is better.",
@@ -11762,7 +11762,7 @@
 "style": "casual",
 "category": "personal",
 "extras": false,
-"written": "Meet at 1:25. Born in 1984. Testing one two three On the 32nd no. On the 23rd. Is it cheap? I use .NET and a .env file. Send it to my home address please.."
+"written": "Meet at 1:25. Born in 1984. Testing 123 On the 32nd no. On the 23rd. Is it cheap? I use .NET and a .env file. Send it to my home address please.."
 },
 {
 "said": "twenty five It takes two A A batteries. To do: bullet point apples, bullet point pears. fifty fifty None of them. or rather",
@@ -12469,7 +12469,7 @@
 "style": "formal",
 "category": "other",
 "extras": false,
-"written": "Due June 22. She is a second period teacher. Let's go Thursday. Bring two dollar bills. One two three."
+"written": "Due June 22. She is a second period teacher. Let's go Thursday. Bring two dollar bills. 123."
 },
 {
 "said": " please. Set a thirty-second timer. never zero point zero five",
@@ -12700,7 +12700,7 @@
 "style": "very_casual",
 "category": "work",
 "extras": true,
-"written": "hey are you free? let's do 12 if that works. use a five mm bolt. re-read the co-op rules. two week period set DEBUG to true. at one point five people left. bring chips, dip, etc. testing one two three hey are you free? let's do 12 if that works"
+"written": "hey are you free? let's do 12 if that works. use a five mm bolt. re-read the co-op rules. two week period set DEBUG to true. at one point five people left. bring chips, dip, etc. testing 123 hey are you free? let's do 12 if that works"
 },
 {
 "said": "Write a poem about rain. I don't think it works today. Born in 1984. I saw a new line of shoes. Add a comma here. I don’t know yet.",
@@ -13218,7 +13218,7 @@
 "style": "formal",
 "category": "other",
 "extras": false,
-"written": "It lasts a two week period. It raised $2.5 million. It costs $5.05. I don't know. Testing one two three. I do not want to go. Meeting at 3. Get hub you know,"
+"written": "It lasts a two week period. It raised $2.5 million. It costs $5.05. I don't know. Testing 123. I do not want to go. Meeting at 3. Get hub you know,"
 },
 {
 "said": "don't Twelve thousand five hundred. I mean",
@@ -13309,7 +13309,7 @@
 "style": "formal",
 "category": "work",
 "extras": true,
-"written": "I don't know yet. Meet at 1:25.! One two three I am done. See you. To 2 million It is in New York, New York.."
+"written": "I don't know yet. Meet at 1:25.! 123 I am done. See you. To 2 million It is in New York, New York.."
 },
 {
 "said": "May I come in? The build is ready. Two dollars and fifty cents. a/b It's the number one reason, and number two is cost. , like, !",
@@ -13323,7 +13323,7 @@
 "style": "formal",
 "category": "email",
 "extras": false,
-"written": "My home address Testing one two three. What happened? A light is on on my dashboard. New york. Due March 3.."
+"written": "My home address Testing 123. What happened? A light is on on my dashboard. New york. Due March 3.."
 },
 {
 "said": ", like, May I come in? A I 320 pears. Set userProfileId to true. It was late..",
@@ -13596,7 +13596,7 @@
 "style": "excited",
 "category": "personal",
 "extras": true,
-"written": "Testing one two three!"
+"written": "Testing 123!"
 },
 {
 "said": "We are going to have to have fun. 320 pears. new paragraph Say bye-bye. new line ,",
@@ -13855,7 +13855,7 @@
 "style": "casual",
 "category": "email",
 "extras": false,
-"written": "Ask Mark, no wait, ask Priya. Todo:\n- Milk\n- Eggs Meeting at 3. One two three"
+"written": "Ask Mark, no wait, ask Priya. Todo:\n- Milk\n- Eggs Meeting at 3. 123"
 },
 {
 "said": "Let's go Tuesday, I mean Thursday. I'm sorry Due March 3. D-Day was in June. The colon is part of the gut. Send it to my home address please. To err is human. December twenty fifth make that",
@@ -14030,7 +14030,7 @@
 "style": "casual",
 "category": "other",
 "extras": false,
-"written": "One two three sorry Uh oh it broke. What is Give it to us in the US office. Mm hmm that works. 20"
+"written": "123 sorry Uh oh it broke. What is Give it to us in the US office. Mm hmm that works. 20"
 },
 {
 "said": "It is in New York, New York. three, fold Is it working? At 2, I mean, 3. Um, what is the capital of France? I I think the the plan works.",
@@ -14114,7 +14114,7 @@
 "style": "formal",
 "category": "personal",
 "extras": true,
-"written": "Testing one two three Call 212-555-1234. Come on Tuesday. Be there at 5 PM. See you then. Hundred. About 10% off."
+"written": "Testing 123 Call 212-555-1234. Come on Tuesday. Be there at 5 PM. See you then. Hundred. About 10% off."
 },
 {
 "said": "Three, fold December twenty fifth Re-read the co-op rules..",
@@ -14310,7 +14310,7 @@
 "style": "casual",
 "category": "personal",
 "extras": true,
-"written": "Two, dry one, wash Let's meet at 3. Testing one two three. Rain falls softly on the roof. Do you know what I mean? Very very Call 212-555-1234"
+"written": "Two, dry one, wash Let's meet at 3. Testing 123. Rain falls softly on the roof. Do you know what I mean? Very very Call 212-555-1234"
 },
 {
 "said": "The capital of Germany. number one milk Look at two and tell me. Coffee at 3. I mean Set userProfileId to true. On the thirty second, no.?",
@@ -14471,7 +14471,7 @@
 "style": "excited",
 "category": "email",
 "extras": true,
-"written": "Testing one two three.?"
+"written": "Testing 123.?"
 },
 {
 "said": "Mm, that works. Bring chips, dip, etc. About ten percent off. Three hundred and twenty pears. It was very very good. Let's go now scratch that. Let's wait. A one two punch.?",
@@ -14570,6 +14570,538 @@
 "category": "email",
 "extras": false,
 "written": "We use AI daily. On the 23rd. Fifty fifty Add a comma here. Use the C-clamp and the t-test."
+},
+{
+"said": "Test one two three test test test one two three test test test.",
+"style": "formal",
+"category": "email",
+"extras": false,
+"written": "Test 123 test test test 123 test test test."
+},
+{
+"said": "Test one two three test test test one two three test test test.",
+"style": "casual",
+"category": "email",
+"extras": false,
+"written": "Test 123 test test test 123 test test test."
+},
+{
+"said": "Test one two three test test test one two three test test test.",
+"style": "very_casual",
+"category": "email",
+"extras": false,
+"written": "test 123 test test test 123 test test test"
+},
+{
+"said": "Test one two three test test test one two three test test test.",
+"style": "excited",
+"category": "email",
+"extras": false,
+"written": "Test 123 test test test 123 test test test!"
+},
+{
+"said": "One two three.",
+"style": "formal",
+"category": "email",
+"extras": false,
+"written": "123."
+},
+{
+"said": "One two three.",
+"style": "casual",
+"category": "email",
+"extras": false,
+"written": "123."
+},
+{
+"said": "One two three.",
+"style": "very_casual",
+"category": "email",
+"extras": false,
+"written": "123"
+},
+{
+"said": "One two three.",
+"style": "excited",
+"category": "email",
+"extras": false,
+"written": "123!"
+},
+{
+"said": "My pin is one two three four.",
+"style": "formal",
+"category": "email",
+"extras": false,
+"written": "My pin is 1234."
+},
+{
+"said": "My pin is one two three four.",
+"style": "casual",
+"category": "email",
+"extras": false,
+"written": "My pin is 1234."
+},
+{
+"said": "My pin is one two three four.",
+"style": "very_casual",
+"category": "email",
+"extras": false,
+"written": "my pin is 1234"
+},
+{
+"said": "My pin is one two three four.",
+"style": "excited",
+"category": "email",
+"extras": false,
+"written": "My pin is 1234!"
+},
+{
+"said": "Testing 1, 2, 3.",
+"style": "formal",
+"category": "email",
+"extras": false,
+"written": "Testing 123."
+},
+{
+"said": "Testing 1, 2, 3.",
+"style": "casual",
+"category": "email",
+"extras": false,
+"written": "Testing 123."
+},
+{
+"said": "Testing 1, 2, 3.",
+"style": "very_casual",
+"category": "email",
+"extras": false,
+"written": "testing 123"
+},
+{
+"said": "Testing 1, 2, 3.",
+"style": "excited",
+"category": "email",
+"extras": false,
+"written": "Testing 123!"
+},
+{
+"said": "One, two, three.",
+"style": "formal",
+"category": "email",
+"extras": false,
+"written": "123."
+},
+{
+"said": "One, two, three.",
+"style": "casual",
+"category": "email",
+"extras": false,
+"written": "123."
+},
+{
+"said": "One, two, three.",
+"style": "very_casual",
+"category": "email",
+"extras": false,
+"written": "123"
+},
+{
+"said": "One, two, three.",
+"style": "excited",
+"category": "email",
+"extras": false,
+"written": "123!"
+},
+{
+"said": "Test. One. Two. Three. Test.",
+"style": "formal",
+"category": "email",
+"extras": false,
+"written": "Test. 123. Test."
+},
+{
+"said": "Test. One. Two. Three. Test.",
+"style": "casual",
+"category": "email",
+"extras": false,
+"written": "Test. 123. Test."
+},
+{
+"said": "Test. One. Two. Three. Test.",
+"style": "very_casual",
+"category": "email",
+"extras": false,
+"written": "test. 123. test"
+},
+{
+"said": "Test. One. Two. Three. Test.",
+"style": "excited",
+"category": "email",
+"extras": false,
+"written": "Test. 123. Test!"
+},
+{
+"said": "One, two, three, go.",
+"style": "formal",
+"category": "email",
+"extras": false,
+"written": "1, 2, 3, go."
+},
+{
+"said": "One, two, three, go.",
+"style": "casual",
+"category": "email",
+"extras": false,
+"written": "1, 2, 3, go."
+},
+{
+"said": "One, two, three, go.",
+"style": "very_casual",
+"category": "email",
+"extras": false,
+"written": "1, 2, 3, go"
+},
+{
+"said": "One, two, three, go.",
+"style": "excited",
+"category": "email",
+"extras": false,
+"written": "1, 2, 3, go!"
+},
+{
+"said": "Testing one two three, go ahead.",
+"style": "formal",
+"category": "email",
+"extras": false,
+"written": "Testing 123, go ahead."
+},
+{
+"said": "Testing one two three, go ahead.",
+"style": "casual",
+"category": "email",
+"extras": false,
+"written": "Testing 123 go ahead."
+},
+{
+"said": "Testing one two three, go ahead.",
+"style": "very_casual",
+"category": "email",
+"extras": false,
+"written": "testing 123 go ahead"
+},
+{
+"said": "Testing one two three, go ahead.",
+"style": "excited",
+"category": "email",
+"extras": false,
+"written": "Testing 123, go ahead!"
+},
+{
+"said": "Testing one two three and one more thing.",
+"style": "formal",
+"category": "email",
+"extras": false,
+"written": "Testing 123 and one more thing."
+},
+{
+"said": "Testing one two three and one more thing.",
+"style": "casual",
+"category": "email",
+"extras": false,
+"written": "Testing 123 and one more thing."
+},
+{
+"said": "Testing one two three and one more thing.",
+"style": "very_casual",
+"category": "email",
+"extras": false,
+"written": "testing 123 and one more thing"
+},
+{
+"said": "Testing one two three and one more thing.",
+"style": "excited",
+"category": "email",
+"extras": false,
+"written": "Testing 123 and one more thing!"
+},
+{
+"said": "Steps one two three.",
+"style": "formal",
+"category": "email",
+"extras": false,
+"written": "Steps 1 2 3."
+},
+{
+"said": "Steps one two three.",
+"style": "casual",
+"category": "email",
+"extras": false,
+"written": "Steps 1 2 3."
+},
+{
+"said": "Steps one two three.",
+"style": "very_casual",
+"category": "email",
+"extras": false,
+"written": "steps 1 2 3"
+},
+{
+"said": "Steps one two three.",
+"style": "excited",
+"category": "email",
+"extras": false,
+"written": "Steps 1 2 3!"
+},
+{
+"said": "Fix bugs 1, 2, 3.",
+"style": "formal",
+"category": "email",
+"extras": false,
+"written": "Fix bugs 1, 2, 3."
+},
+{
+"said": "Fix bugs 1, 2, 3.",
+"style": "casual",
+"category": "email",
+"extras": false,
+"written": "Fix bugs 1, 2, 3."
+},
+{
+"said": "Fix bugs 1, 2, 3.",
+"style": "very_casual",
+"category": "email",
+"extras": false,
+"written": "fix bugs 1, 2, 3"
+},
+{
+"said": "Fix bugs 1, 2, 3.",
+"style": "excited",
+"category": "email",
+"extras": false,
+"written": "Fix bugs 1, 2, 3!"
+},
+{
+"said": "Check motors 1, 2, 3, and 4.",
+"style": "formal",
+"category": "email",
+"extras": false,
+"written": "Check motors 1, 2, 3, and 4."
+},
+{
+"said": "Check motors 1, 2, 3, and 4.",
+"style": "casual",
+"category": "email",
+"extras": false,
+"written": "Check motors 1, 2, 3, and 4."
+},
+{
+"said": "Check motors 1, 2, 3, and 4.",
+"style": "very_casual",
+"category": "email",
+"extras": false,
+"written": "check motors 1, 2, 3, and 4"
+},
+{
+"said": "Check motors 1, 2, 3, and 4.",
+"style": "excited",
+"category": "email",
+"extras": false,
+"written": "Check motors 1, 2, 3, and 4!"
+},
+{
+"said": "One two three or four.",
+"style": "formal",
+"category": "email",
+"extras": false,
+"written": "1 2 3 or 4."
+},
+{
+"said": "One two three or four.",
+"style": "casual",
+"category": "email",
+"extras": false,
+"written": "1 2 3 or 4."
+},
+{
+"said": "One two three or four.",
+"style": "very_casual",
+"category": "email",
+"extras": false,
+"written": "1 2 3 or 4"
+},
+{
+"said": "One two three or four.",
+"style": "excited",
+"category": "email",
+"extras": false,
+"written": "1 2 3 or 4!"
+},
+{
+"said": "It takes two three four days.",
+"style": "formal",
+"category": "email",
+"extras": false,
+"written": "It takes 2 3 4 days."
+},
+{
+"said": "It takes two three four days.",
+"style": "casual",
+"category": "email",
+"extras": false,
+"written": "It takes 2 3 4 days."
+},
+{
+"said": "It takes two three four days.",
+"style": "very_casual",
+"category": "email",
+"extras": false,
+"written": "it takes 2 3 4 days"
+},
+{
+"said": "It takes two three four days.",
+"style": "excited",
+"category": "email",
+"extras": false,
+"written": "It takes 2 3 4 days!"
+},
+{
+"said": "I need one, two, three of those.",
+"style": "formal",
+"category": "email",
+"extras": false,
+"written": "I need 1, 2, 3 of those."
+},
+{
+"said": "I need one, two, three of those.",
+"style": "casual",
+"category": "email",
+"extras": false,
+"written": "I need 1, 2, 3 of those."
+},
+{
+"said": "I need one, two, three of those.",
+"style": "very_casual",
+"category": "email",
+"extras": false,
+"written": "i need 1, 2, 3 of those"
+},
+{
+"said": "I need one, two, three of those.",
+"style": "excited",
+"category": "email",
+"extras": false,
+"written": "I need 1, 2, 3 of those!"
+},
+{
+"said": "One two three four-wheel drive.",
+"style": "formal",
+"category": "email",
+"extras": false,
+"written": "One two three four-wheel drive."
+},
+{
+"said": "One two three four-wheel drive.",
+"style": "casual",
+"category": "email",
+"extras": false,
+"written": "One two three four-wheel drive."
+},
+{
+"said": "One two three four-wheel drive.",
+"style": "very_casual",
+"category": "email",
+"extras": false,
+"written": "one two three four-wheel drive"
+},
+{
+"said": "One two three four-wheel drive.",
+"style": "excited",
+"category": "email",
+"extras": false,
+"written": "One two three four-wheel drive!"
+},
+{
+"said": "One or two of them.",
+"style": "formal",
+"category": "email",
+"extras": false,
+"written": "One or two of them."
+},
+{
+"said": "One or two of them.",
+"style": "casual",
+"category": "email",
+"extras": false,
+"written": "One or two of them."
+},
+{
+"said": "One or two of them.",
+"style": "very_casual",
+"category": "email",
+"extras": false,
+"written": "one or two of them"
+},
+{
+"said": "One or two of them.",
+"style": "excited",
+"category": "email",
+"extras": false,
+"written": "One or two of them!"
+},
+{
+"said": "We talked one to one.",
+"style": "formal",
+"category": "email",
+"extras": false,
+"written": "We talked one to one."
+},
+{
+"said": "We talked one to one.",
+"style": "casual",
+"category": "email",
+"extras": false,
+"written": "We talked one to one."
+},
+{
+"said": "We talked one to one.",
+"style": "very_casual",
+"category": "email",
+"extras": false,
+"written": "we talked one to one"
+},
+{
+"said": "We talked one to one.",
+"style": "excited",
+"category": "email",
+"extras": false,
+"written": "We talked one to one!"
+},
+{
+"said": "Call five five five one two three four.",
+"style": "formal",
+"category": "email",
+"extras": false,
+"written": "Call 5551234."
+},
+{
+"said": "Call five five five one two three four.",
+"style": "casual",
+"category": "email",
+"extras": false,
+"written": "Call 5551234."
+},
+{
+"said": "Call five five five one two three four.",
+"style": "very_casual",
+"category": "email",
+"extras": false,
+"written": "call 5551234"
+},
+{
+"said": "Call five five five one two three four.",
+"style": "excited",
+"category": "email",
+"extras": false,
+"written": "Call 5551234!"
 }
 ]
 }

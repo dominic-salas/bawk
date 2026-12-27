@@ -151,6 +151,11 @@ def dictate() -> None:
     say("second")
     print(f"     after undo {fields.text()!r}; problems: {told.failures}")
     check("undo takes them back", not (fields.text() or "").strip())
+    say("counted")
+    text = fields.text() or ""
+    print(f"     typed {text!r}")
+    check("one two three is one number", "123" in text)
+    say("second")
     for quiet_after in (0.0, 0.3, 1.0):  # the last one is a slow hand
         told.shown.clear()
         took = say("long", quiet_after)
@@ -290,7 +295,7 @@ def pages() -> None:
     texting = {Category.PERSONAL: Style.TEXTING}
     store.change(
         lambda now: (
-            replace(now, set_up=True, styles=texting, programs={"slack.exe": "work"})
+            replace(now, set_up=True, learn=True, styles=texting, programs={"slack.exe": "work"})
             .with_word("Kathryn", "Catherine", learned=True)
             .with_word("Zanzibar")
             .with_short("tomorrow", "tmrw", learned=True)
